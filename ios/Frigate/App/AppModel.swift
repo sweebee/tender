@@ -62,6 +62,9 @@ final class ServerConnection: Identifiable {
     /// for cameras without a restream. Nil until loaded.
     var go2rtcStreams: Set<String>?
     var stats: FrigateStats?
+    /// Detection on or off per camera, as the last stats said. Kept apart from `stats` and only set
+    /// when it changes: an open tile menu reads it, and every stats refresh would redraw (flash) it.
+    private(set) var statsDetect: [String: Bool] = [:]
     var summary: ReviewSummary?
     /// What Frigate noticed needs attention (Frigate 0.19, admins); nil on older servers.
     var notices: [FrigateNotice]?
@@ -174,7 +177,7 @@ final class ServerConnection: Identifiable {
     }
 
     func isDetectEnabled(_ cam: CameraConfig) -> Bool {
-        cameraDetect[cam.name] ?? stats?.cameras[cam.name]?.detectionEnabled ?? cam.detect?.enabled ?? true
+        cameraDetect[cam.name] ?? statsDetect[cam.name] ?? cam.detect?.enabled ?? true
     }
 
     /// Switches object detection on or off, as Frigate's camera toolbar does.
@@ -524,12 +527,15 @@ final class ServerConnection: Identifiable {
             var next: [String: CameraActivity] = [:]
             for (cam, info) in cams {
                 // The first message after connecting carries each camera's switches.
+                // Set only on a change: the camera menus read these, and a write of the same value
+                // would still redraw an open menu (it flashes on every activity message).
                 if let config = info["config"] as? [String: Any] {
-                    if let on = config["enabled"] as? Bool { cameraEnabled[cam] = on }
-                    if let on = config["detect"] as? Bool { cameraDetect[cam] = on }
-                    if let on = config["record"] as? Bool { cameraRecord[cam] = on }
+                    if let on = config["enabled"] as? Bool, cameraEnabled[cam] != on { cameraEnabled[cam] = on }
+                    if let on = config["detect"] as? Bool, cameraDetect[cam] != on { cameraDetect[cam] = on }
+                    if let on = config["record"] as? Bool, cameraRecord[cam] != on { cameraRecord[cam] = on }
                     if let until = (config["notifications_suspended"] as? NSNumber)?.doubleValue {
-                        notificationsPausedUntil[cam] = until > 0 ? Date(timeIntervalSince1970: until) : nil
+                        let paused = until > 0 ? Date(timeIntervalSince1970: until) : nil
+                        if notificationsPausedUntil[cam] != paused { notificationsPausedUntil[cam] = paused }
                     }
                 }
                 let objects = info["objects"] as? [[String: Any]] ?? []
@@ -616,7 +622,11 @@ final class ServerConnection: Identifiable {
         status = .online
         lastSeen = Date()
         startActivityFeed()
-        if let s { stats = s }
+        if let s {
+            stats = s
+            let detect = s.cameras.compactMapValues(\.detectionEnabled)
+            if detect != statsDetect { statsDetect = detect }
+        }
         if let sum { summary = sum }
         if let ntc, ntc != notices { notices = ntc }
         if let active {

@@ -302,66 +302,10 @@ struct LiveView: View {
         return model.tileWholePicture ? cam.tileSpan : TileSpan()
     }
 
-    /// Like resizing a camera on Frigate's dashboard: per camera group, kept on this device.
-    @ViewBuilder
-    private func tileSizeMenu(_ conn: ServerConnection, _ cam: CameraConfig) -> some View {
-        if canSizeTiles {
-            let current = model.tileSize(server: conn.server.id, group: group, camera: cam.name)
-            Menu {
-                Picker("Tile size", selection: Binding(get: { current }, set: { size in
-                    withAnimation(.easeOut(duration: 0.2)) {
-                        model.setTileSize(size, server: conn.server.id, group: group, camera: cam.name)
-                    }
-                })) {
-                    Label("Automatic", systemImage: "wand.and.stars").tag(TileSize?.none)
-                    ForEach(TileSize.allCases, id: \.self) { size in
-                        Label(size.title, systemImage: size.icon).tag(TileSize?.some(size))
-                    }
-                }
-                .pickerStyle(.inline)
-            } label: {
-                Label("Tile size", systemImage: "square.resize")
-            }
-        }
-    }
-
-    /// Long press on a tile (right click on the Mac).
-    @ViewBuilder
+    /// Long press on a tile (right click on the Mac). Its own view with fixed inputs: built inline,
+    /// every redraw of Live (activity, "3 min ago") rebuilt the open menu, which made it flash.
     private func tileMenu(_ conn: ServerConnection, _ cam: CameraConfig) -> some View {
-        Button { model.livePath.append(CameraRoute(serverID: conn.server.id, camera: cam.name)) } label: {
-            Label("Open live", systemImage: "video")
-        }
-        Button {
-            model.livePath.append(PlaybackRoute(serverID: conn.server.id, camera: cam.name, day: Calendar.current.startOfDay(for: Date())))
-        } label: {
-            Label("Playback", systemImage: "clock.arrow.circlepath")
-        }
-        tileSizeMenu(conn, cam)
-        tileSoundMenu(conn, cam)
-        CameraSwitches(conn: conn, camera: cam)
-    }
-
-    /// Like the tile menu on Frigate's dashboard: this camera's sound, and all cameras shown.
-    @ViewBuilder
-    private func tileSoundMenu(_ conn: ServerConnection, _ cam: CameraConfig) -> some View {
-        let server = conn.server.id
-        let sound = model.hasTileSound(server: server, camera: cam.name)
-        Button { model.setTileSound(!sound, server: server, cameras: [cam.name]) } label: {
-            Label(sound ? "Mute" : "Unmute", systemImage: sound ? "speaker.slash" : "speaker.wave.2")
-        }
-        let shown = cameras(for: conn).map(\.name)
-        if shown.count > 1 {
-            if shown.contains(where: { !model.hasTileSound(server: server, camera: $0) }) {
-                Button { model.setTileSound(true, server: server, cameras: shown) } label: {
-                    Label("Unmute all cameras", systemImage: "speaker.wave.2")
-                }
-            }
-            if shown.contains(where: { model.hasTileSound(server: server, camera: $0) }) {
-                Button { model.setTileSound(false, server: server, cameras: shown) } label: {
-                    Label("Mute all cameras", systemImage: "speaker.slash")
-                }
-            }
-        }
+        TileMenu(conn: conn, cam: cam, group: group, canSizeTiles: canSizeTiles, shown: cameras(for: conn).map(\.name))
     }
 
     @ViewBuilder
@@ -840,6 +784,76 @@ struct CameraSwitches: View {
     }
 }
 
+
+/// The menu of a Live tile: open, playback, its size, sound, and Frigate's switches.
+private struct TileMenu: View {
+    @Environment(AppModel.self) private var model
+    let conn: ServerConnection
+    let cam: CameraConfig
+    let group: String?
+    let canSizeTiles: Bool
+    /// The cameras shown in Live now, for "Unmute all cameras".
+    let shown: [String]
+
+    var body: some View {
+        Button { model.livePath.append(CameraRoute(serverID: conn.server.id, camera: cam.name)) } label: {
+            Label("Open live", systemImage: "video")
+        }
+        Button {
+            model.livePath.append(PlaybackRoute(serverID: conn.server.id, camera: cam.name, day: Calendar.current.startOfDay(for: Date())))
+        } label: {
+            Label("Playback", systemImage: "clock.arrow.circlepath")
+        }
+        tileSizeMenu
+        tileSoundMenu
+        CameraSwitches(conn: conn, camera: cam)
+    }
+
+    /// Like resizing a camera on Frigate's dashboard: per camera group, kept on this device.
+    @ViewBuilder
+    private var tileSizeMenu: some View {
+        if canSizeTiles {
+            let current = model.tileSize(server: conn.server.id, group: group, camera: cam.name)
+            Menu {
+                Picker("Tile size", selection: Binding(get: { current }, set: { size in
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        model.setTileSize(size, server: conn.server.id, group: group, camera: cam.name)
+                    }
+                })) {
+                    Label("Automatic", systemImage: "wand.and.stars").tag(TileSize?.none)
+                    ForEach(TileSize.allCases, id: \.self) { size in
+                        Label(size.title, systemImage: size.icon).tag(TileSize?.some(size))
+                    }
+                }
+                .pickerStyle(.inline)
+            } label: {
+                Label("Tile size", systemImage: "square.resize")
+            }
+        }
+    }
+
+    /// Like the tile menu on Frigate's dashboard: this camera's sound, and all cameras shown.
+    @ViewBuilder
+    private var tileSoundMenu: some View {
+        let server = conn.server.id
+        let sound = model.hasTileSound(server: server, camera: cam.name)
+        Button { model.setTileSound(!sound, server: server, cameras: [cam.name]) } label: {
+            Label(sound ? "Mute" : "Unmute", systemImage: sound ? "speaker.slash" : "speaker.wave.2")
+        }
+        if shown.count > 1 {
+            if shown.contains(where: { !model.hasTileSound(server: server, camera: $0) }) {
+                Button { model.setTileSound(true, server: server, cameras: shown) } label: {
+                    Label("Unmute all cameras", systemImage: "speaker.wave.2")
+                }
+            }
+            if shown.contains(where: { model.hasTileSound(server: server, camera: $0) }) {
+                Button { model.setTileSound(false, server: server, cameras: shown) } label: {
+                    Label("Mute all cameras", systemImage: "speaker.slash")
+                }
+            }
+        }
+    }
+}
 
 /// "Pause notifications" for 30 minutes, an hour, 8 hours or a day, or "Resume", as Frigate's
 /// camera menu offers.
