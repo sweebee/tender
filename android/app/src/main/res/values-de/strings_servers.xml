@@ -102,4 +102,13 @@
     <string name="tender_is_locked">Tender ist gesperrt</string>
     <string name="unlock">Entsperren</string>
     <string name="unlock_tender">Tender entsperren</string>
+    <string name="sign_in">Anmelden</string>
+    <string name="signed_in">Angemeldet</string>
+    <string name="not_signed_in">Nicht angemeldet</string>
+    <string name="sign_out">Abmelden</string>
+    <string name="sign_in_login_page">Anmeldeseite</string>
+    <string name="sign_in_login_page_info">Die eigene Anmeldeseite des Proxys, etwa Authentik, Authelia oder Cloudflare Access</string>
+    <string name="sign_in_again">Erneut anmelden</string>
+    <string name="login_expired">Deine Anmeldung beim Proxy vor %1$s ist abgelaufen.</string>
+    <string name="error_proxy_login">Der Proxy vor Frigate zeigt seine Anmeldeseite. Bearbeite den Server und stelle Anmelden über auf Anmeldeseite.</string>
 </resources>

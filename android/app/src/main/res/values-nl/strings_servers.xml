@@ -102,4 +102,13 @@
     <string name="tender_is_locked">Tender is vergrendeld</string>
     <string name="unlock">Ontgrendel</string>
     <string name="unlock_tender">Ontgrendel Tender</string>
+    <string name="sign_in">Inloggen</string>
+    <string name="signed_in">Ingelogd</string>
+    <string name="not_signed_in">Niet ingelogd</string>
+    <string name="sign_out">Uitloggen</string>
+    <string name="sign_in_login_page">Loginpagina</string>
+    <string name="sign_in_login_page_info">De eigen loginpagina van de proxy, zoals Authentik, Authelia of Cloudflare Access</string>
+    <string name="sign_in_again">Opnieuw inloggen</string>
+    <string name="login_expired">Je login bij de proxy voor %1$s is verlopen.</string>
+    <string name="error_proxy_login">De proxy voor Frigate toont zijn loginpagina. Bewerk de server en zet Inloggen via op Loginpagina.</string>
 </resources>

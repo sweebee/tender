@@ -102,4 +102,13 @@
     <string name="tender_is_locked">A Tender zárolva van</string>
     <string name="unlock">Feloldás</string>
     <string name="unlock_tender">Tender feloldása</string>
+    <string name="sign_in">Bejelentkezés</string>
+    <string name="signed_in">Bejelentkezve</string>
+    <string name="not_signed_in">Nincs bejelentkezve</string>
+    <string name="sign_out">Kijelentkezés</string>
+    <string name="sign_in_login_page">Bejelentkezési oldal</string>
+    <string name="sign_in_login_page_info">A proxy saját bejelentkezési oldala, például Authentik, Authelia vagy Cloudflare Access</string>
+    <string name="sign_in_again">Jelentkezz be újra</string>
+    <string name="login_expired">A bejelentkezésed a(z) %1$s előtti proxynál lejárt.</string>
+    <string name="error_proxy_login">A Frigate előtti proxy a bejelentkezési oldalát mutatja. Szerkeszd a szervert, és állítsd a Bejelentkezés módját Bejelentkezési oldalra.</string>
 </resources>

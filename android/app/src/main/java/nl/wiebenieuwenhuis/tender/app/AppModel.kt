@@ -218,6 +218,7 @@ object AppModel {
     fun delete(server: ServerConfig) {
         server.password = null
         ProxyHeaders.remove(server.id)
+        if (server.webLogin == true) nl.wiebenieuwenhuis.tender.api.ProxyLogin.signOut(server)
         connections[server.id]?.stopActivityFeed()
         servers.removeAll { it.id == server.id }
         connections.remove(server.id)

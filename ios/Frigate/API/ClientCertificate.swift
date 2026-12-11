@@ -248,6 +248,7 @@ enum ClientCertificate {
     static func update(servers: [ServerConfig]) {
         self.servers.withLock { $0 = servers.map(\.id) }
         ProxyHeaders.update(servers: servers)
+        ProxyLogin.update(servers: servers)
         var map: [String: SecIdentity] = [:]
         for server in servers {
             guard let identity = stored(for: server.id) else { continue }

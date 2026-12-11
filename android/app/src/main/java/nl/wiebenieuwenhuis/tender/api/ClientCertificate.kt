@@ -54,6 +54,7 @@ object ClientCertificate {
     /** Call when the servers change. */
     fun update(servers: List<ServerConfig>) {
         ProxyHeaders.update(servers)
+        ProxyLogin.update(servers)
         val map = HashMap<String, String>()
         for (s in servers) {
             val alias = s.certAlias ?: continue

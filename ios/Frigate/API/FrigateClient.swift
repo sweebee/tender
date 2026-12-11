@@ -14,6 +14,8 @@ enum FrigateError: LocalizedError {
     case accessLogin
     /// A proxy in front of Frigate asks for a Basic sign-in that the app did not send.
     case proxyBasic
+    /// A proxy in front of Frigate sent the request to its login page (`ProxyLogin`).
+    case proxyLogin
 
     var errorDescription: String? {
         switch self {
@@ -26,6 +28,7 @@ enum FrigateError: LocalizedError {
         case .untrustedCertificate: return L("The server's certificate is not trusted. Edit the server and choose Test and save to check it.")
         case .accessLogin: return L("Cloudflare Access asks for a sign-in here, which the app can't do. Edit the server and add a service token under Headers.")
         case .proxyBasic: return L("The proxy in front of Frigate asks for a username and password. Edit the server and set Sign in with to Proxy (Basic).")
+        case .proxyLogin: return L("The proxy in front of Frigate shows its login page. Edit the server and set Sign in with to Login page.")
         }
     }
 }
@@ -140,7 +143,10 @@ final class FrigateClient: @unchecked Sendable {
             throw error
         }
         guard let http = response as? HTTPURLResponse else { return data }
-        if Self.isAccessLogin(http) { throw FrigateError.accessLogin }
+        if Self.isLoginPage(http, requested: req.url) {
+            // A server that signs in on the login page: its sign-in has expired.
+            throw Self.isAccessLogin(http) && !ProxyLogin.isLoginHost(req.url?.host) ? FrigateError.accessLogin : FrigateError.proxyLogin
+        }
         if ClientCertificate.isRefusal(http, body: data) { throw FrigateError.proxyRefused }
         if Self.isHTTPSPort(http, body: data) { throw FrigateError.httpsPort }
         if http.statusCode == 401 || http.statusCode == 403 { throw unauthorized(http) }
@@ -156,6 +162,21 @@ final class FrigateClient: @unchecked Sendable {
     private func unauthorized(_ http: HTTPURLResponse) -> FrigateError {
         let challenge = http.value(forHTTPHeaderField: "WWW-Authenticate")?.lowercased() ?? ""
         return challenge.hasPrefix("basic") && !sendsBasic ? .proxyBasic : .unauthorized
+    }
+
+    /// A proxy's login page instead of Frigate's answer: an API request sent on to another host or
+    /// another page (Authentik, Authelia, Cloudflare Access), or a 401 or 403 page in HTML
+    /// (oauth2-proxy). Frigate answers its API in JSON, also with an error.
+    static func isLoginPage(_ http: HTTPURLResponse, requested: URL?) -> Bool {
+        if isAccessLogin(http) { return true }
+        guard let requested, let got = http.url else { return false }
+        if got.host?.lowercased() != requested.host?.lowercased() { return true }
+        let html = (http.mimeType ?? "").lowercased() == "text/html"
+        guard html, requested.path.contains("/api/") else { return false }
+        if http.statusCode == 401 { return !(http.value(forHTTPHeaderField: "WWW-Authenticate") ?? "").lowercased().hasPrefix("basic") }
+        if http.statusCode == 403 { return !ClientCertificate.isRefusal(http, body: Data()) }
+        // Sent on to a page of the same host (oauth2-proxy's /oauth2/sign_in).
+        return got.path != requested.path
     }
 
     /// Cloudflare Access without a valid token: the request was sent on to its sign-in page

@@ -43,6 +43,8 @@ sealed class FrigateException(message: String) : IOException(message) {
     class UntrustedCertificate : FrigateException(L(R.string.error_untrusted_certificate))
     /** Cloudflare Access sent the request to its sign-in page, which an app cannot pass. */
     class AccessLogin : FrigateException(L(R.string.error_access_login))
+    /** A proxy in front of Frigate sent the request to its login page ([ProxyLogin]). */
+    class ProxyLogin : FrigateException(L(R.string.error_proxy_login))
 }
 
 private val JSON_TYPE = "application/json".toMediaType()
@@ -124,7 +126,10 @@ class FrigateClient(val baseUrl: HttpUrl, private val base: OkHttpClient? = null
         }
         response.use { res ->
             val bytes = withContext(Dispatchers.IO) { res.body.bytes() }
-            if (isAccessLogin(res)) throw FrigateException.AccessLogin()
+            if (isLoginPage(res, req.url)) {
+                // A server that signs in on the login page: its sign-in has expired.
+                throw if (isAccessLogin(res) && !ProxyLogin.isLoginHost(req.url.host)) FrigateException.AccessLogin() else FrigateException.ProxyLogin()
+            }
             if (ClientCertificate.isRefusal(res, bytes)) throw FrigateException.ProxyRefused()
             if (res.code == 401 || res.code == 403) throw unauthorized(res)
             if (isHttpsPort(res.code, bytes)) throw FrigateException.HttpsPort()
@@ -542,6 +547,23 @@ class FrigateClient(val baseUrl: HttpUrl, private val base: OkHttpClient? = null
 
     companion object {
         fun of(url: String): FrigateClient? = runCatching { FrigateClient(url.toHttpUrl()) }.getOrNull()
+
+        /**
+         * A proxy's login page instead of Frigate's answer: an API request sent on to another host
+         * or page (Authentik, Authelia, Cloudflare Access), or a 401 or 403 page in HTML
+         * (oauth2-proxy). Frigate answers its API in JSON, also with an error.
+         */
+        fun isLoginPage(res: okhttp3.Response, requested: HttpUrl): Boolean {
+            if (isAccessLogin(res)) return true
+            val got = res.request.url
+            if (!got.host.equals(requested.host, ignoreCase = true)) return true
+            val html = res.header("Content-Type")?.lowercase()?.startsWith("text/html") == true
+            if (!html || "/api/" !in requested.encodedPath) return false
+            if (res.code == 401) return res.header("WWW-Authenticate")?.startsWith("Basic", ignoreCase = true) != true
+            if (res.code == 403) return true
+            // Sent on to a page of the same host (oauth2-proxy's /oauth2/sign_in).
+            return got.encodedPath != requested.encodedPath
+        }
 
         /**
          * Cloudflare Access without a valid token: the request was sent on to its sign-in page

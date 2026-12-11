@@ -45,6 +45,8 @@ final class ServerConnection: Identifiable {
 
     var server: ServerConfig
     var status: Status = .connecting
+    /// The sign-in on the proxy's login page has expired (`ProxyLogin`): Live asks to sign in again.
+    var loginExpired = false
     var client: FrigateClient?
     var usingRemote = false
     var version: String?
@@ -403,9 +405,11 @@ final class ServerConnection: Identifiable {
         }
         if Task.isCancelled { return }
         guard let a = picked else {
+            loginExpired = server.webLogin == true && [homeError, remoteError].contains { ($0 as? FrigateError).map(Self.isProxyLogin) == true }
             status = .offline(Self.shownError(home: homeError, remote: remoteError).localizedDescription)
             return
         }
+        loginExpired = false
         // Another address than before: the event feed must follow it.
         if let old = client, old.baseURL != a.client.baseURL { stopActivityFeed() }
         client = a.client
@@ -422,6 +426,11 @@ final class ServerConnection: Identifiable {
         status = .online
         lastSeen = Date()
         await refresh()
+    }
+
+    nonisolated static func isProxyLogin(_ e: FrigateError) -> Bool {
+        if case .proxyLogin = e { return true }
+        return false
     }
 
     /// Which error to show when neither address worked. An answer from a server (a refusal, a
@@ -444,8 +453,9 @@ final class ServerConnection: Identifiable {
 
     /// Checks the server responds, logging in first when credentials are set. Returns the version.
     nonisolated static func authenticate(client: FrigateClient, server: ServerConfig, password: String?) async throws -> String {
-        // With Basic auth the proxy signs in, on every request (`ProxyHeaders`), and Frigate trusts it.
-        if server.basicAuth != true, let user = server.username, !user.isEmpty {
+        // With Basic auth or a login page the proxy signs in, on every request (`ProxyHeaders`,
+        // `ProxyLogin`), and Frigate trusts it.
+        if server.signsInAtFrigate, let user = server.username, !user.isEmpty {
             // Probe first: an unauthenticated port answers without a login.
             if let v = try? await client.version(timeout: 5) { return v }
             try await client.login(user: user, password: password ?? "")
@@ -613,9 +623,14 @@ final class ServerConnection: Identifiable {
 
         if s == nil && sum == nil {
             // Lost the server; try to reconnect next time.
-            if (try? await client.version(timeout: 4)) == nil {
+            do { _ = try await client.version(timeout: 4) } catch {
                 if Task.isCancelled { return }
-                status = .offline(L("Not reachable"))
+                if server.webLogin == true, let e = error as? FrigateError, Self.isProxyLogin(e) {
+                    loginExpired = true
+                    status = .offline(e.localizedDescription)
+                } else {
+                    status = .offline(L("Not reachable"))
+                }
                 return
             }
         }
@@ -928,6 +943,7 @@ final class AppModel {
         server.password = nil
         ClientCertificate.remove(for: server.id)
         ProxyHeaders.remove(for: server.id)
+        if server.webLogin == true { Task { await ProxyLogin.signOut(server) } }
         servers.removeAll { $0.id == server.id }
         connections[server.id] = nil
         if scope == .server(server.id) { scope = .all }

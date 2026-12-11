@@ -91,6 +91,8 @@ class ServerConnection(server: ServerConfig, private val scope: CoroutineScope) 
     var server by mutableStateOf(server)
     val id: String get() = server.id
     var status by mutableStateOf<ConnectionStatus>(ConnectionStatus.Connecting)
+    /** The sign-in on the proxy's login page has expired: Live asks to sign in again. */
+    var loginExpired by mutableStateOf(false)
     var client by mutableStateOf<FrigateClient?>(null)
     var usingRemote by mutableStateOf(false)
     /** Offline while an address of the server is on the local network and Android 17 blocks it. */
@@ -356,12 +358,14 @@ class ServerConnection(server: ServerConfig, private val scope: CoroutineScope) 
             result
         }
         val a = picked ?: run {
+            loginExpired = server.webLogin == true && (homeError is FrigateException.ProxyLogin || remoteError is FrigateException.ProxyLogin)
             val shown = shownError(homeError, remoteError)
             status = ConnectionStatus.Offline(shown.message ?: L(R.string.not_reachable))
             checkLocalNetwork(candidates.map { it.first }, homeError ?: shown)
             return
         }
         localNetworkBlocked = false
+        loginExpired = false
         if (client != null && client?.baseUrl != a.client.baseUrl) stopActivityFeed()
         client = a.client
         usingRemote = a.remote
@@ -449,7 +453,12 @@ class ServerConnection(server: ServerConfig, private val scope: CoroutineScope) 
         }
         coroutineContextEnsureActive()
         if (s == null && sum == null) {
-            if (runCatching { c.version(4) }.isFailure) { status = ConnectionStatus.Offline(L(R.string.not_reachable)); return }
+            val lost = runCatching { c.version(4) }.exceptionOrNull()
+            if (lost != null) {
+                if (server.webLogin == true && lost is FrigateException.ProxyLogin) loginExpired = true
+                status = ConnectionStatus.Offline(if (loginExpired) lost.message ?: "" else L(R.string.not_reachable))
+                return
+            }
         }
         status = ConnectionStatus.Online
         lastSeen = Date()
@@ -593,8 +602,9 @@ class ServerConnection(server: ServerConfig, private val scope: CoroutineScope) 
         /** Checks the server responds, logging in first when credentials are set. Returns the version. */
         suspend fun authenticate(client: FrigateClient, server: ServerConfig, password: String?): String {
             val user = server.username
-            // With Basic auth the proxy signs in, on every request ([ProxyHeaders]), and Frigate trusts it.
-            if (server.basicAuth != true && !user.isNullOrEmpty()) {
+            // With Basic auth or a login page the proxy signs in, on every request ([ProxyHeaders],
+            // [nl.wiebenieuwenhuis.tender.api.ProxyLogin]), and Frigate trusts it.
+            if (server.signsInAtFrigate && !user.isNullOrEmpty()) {
                 // Probe first: an unauthenticated port answers without a login.
                 runCatching { return client.version(5) }
                 client.login(user, password ?: "")

@@ -102,4 +102,13 @@
     <string name="tender_is_locked">Tender is locked</string>
     <string name="unlock">Unlock</string>
     <string name="unlock_tender">Unlock Tender</string>
+    <string name="sign_in">Sign in</string>
+    <string name="signed_in">Signed in</string>
+    <string name="not_signed_in">Not signed in</string>
+    <string name="sign_out">Sign out</string>
+    <string name="sign_in_login_page">Login page</string>
+    <string name="sign_in_login_page_info">The proxy\'s own login page, such as Authentik, Authelia or Cloudflare Access</string>
+    <string name="sign_in_again">Sign in again</string>
+    <string name="login_expired">Your sign-in at the proxy in front of %1$s has expired.</string>
+    <string name="error_proxy_login">The proxy in front of Frigate shows its login page. Edit the server and set Sign in with to Login page.</string>
 </resources>

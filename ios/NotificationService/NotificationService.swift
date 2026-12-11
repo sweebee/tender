@@ -147,7 +147,8 @@ final class NotificationService: UNNotificationServiceExtension {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 5
         var headers = sub.headers ?? [:]
-        if let token = sub.authToken { headers["Cookie"] = "frigate_token=\(token)" }
+        // Frigate's sign-in, next to a proxy's sign-in cookies from the app.
+        if let token = sub.authToken { headers["Cookie"] = [headers["Cookie"], "frigate_token=\(token)"].compactMap { $0 }.joined(separator: "; ") }
         if !headers.isEmpty { config.httpAdditionalHeaders = headers }
         return URLSession(configuration: config, delegate: TLSDelegate(sub), delegateQueue: nil)
     }

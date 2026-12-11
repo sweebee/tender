@@ -268,6 +268,8 @@ fun LiveScreen() {
                     }
                     val status = conn.status
                     when {
+                        conn.loginExpired ->
+                            item(span = { GridItemSpan(maxLineSpan) }, key = "x-${conn.id}") { LoginExpiredCard(conn) }
                         conn.config == null && status is ConnectionStatus.Offline ->
                             item(span = { GridItemSpan(maxLineSpan) }, key = "o-${conn.id}") { OfflineCard(conn, status.message) }
                         conn.config == null ->
@@ -431,6 +433,31 @@ private fun OfflineCard(conn: ServerConnection, message: String) {
             Text(stringResource(R.string.server_is_offline, conn.server.name), style = MaterialTheme.typography.titleSmall)
             Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             ProgressButton(stringResource(R.string.try_again), busy, { scope.launch { busy = true; conn.connect(); busy = false } }, filled = false)
+        }
+    }
+}
+
+/** The sign-in on the proxy's login page has expired ([nl.wiebenieuwenhuis.tender.api.ProxyLogin]): sign in again here. */
+@Composable
+private fun LoginExpiredCard(conn: ServerConnection) {
+    val scope = rememberCoroutineScope()
+    var signingIn by remember { mutableStateOf(false) }
+    // The remote address, which is the one behind a proxy as a rule.
+    val address = (conn.server.remoteUrl ?: conn.server.url).let { nl.wiebenieuwenhuis.tender.api.ServerAddress.candidates(it).firstOrNull() }
+    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.sign_in_again), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.login_expired, conn.server.name), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            androidx.compose.material3.Button(onClick = { signingIn = true }, enabled = address != null) { Text(stringResource(R.string.sign_in)) }
+        }
+    }
+    if (signingIn && address != null) {
+        nl.wiebenieuwenhuis.tender.ui.servers.ProxyLoginDialog(address) { visited ->
+            signingIn = false
+            if (visited != null) {
+                nl.wiebenieuwenhuis.tender.api.ProxyLogin.save(conn.server, visited)
+                scope.launch { conn.connect() }
+            }
         }
     }
 }

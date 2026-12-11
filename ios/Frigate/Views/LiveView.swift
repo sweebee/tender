@@ -342,6 +342,15 @@ struct LiveView: View {
 
     @ViewBuilder
     private func serverGrid(_ conn: ServerConnection) -> some View {
+        if conn.loginExpired {
+            ProxyLoginExpiredCard(conn: conn)
+        } else {
+            serverContent(conn)
+        }
+    }
+
+    @ViewBuilder
+    private func serverContent(_ conn: ServerConnection) -> some View {
         switch conn.status {
         case .connecting where conn.config == nil:
             HStack { Spacer(); ProgressView().padding(40); Spacer() }
@@ -1025,5 +1034,45 @@ private struct ServerProblemsSheet: View {
         .navigationTitle(conn.server.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { closePresented(dismiss) }.plainBarButton() } }
+    }
+}
+
+/// The sign-in on the proxy's login page has expired (`ProxyLogin`): sign in again right here.
+private struct ProxyLoginExpiredCard: View {
+    let conn: ServerConnection
+    @State private var signingIn = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Sign in again").font(.system(size: 15, weight: .semibold))
+            Text("Your sign-in at the proxy in front of \(conn.server.name) has expired.")
+                .font(.system(size: 13)).foregroundStyle(Theme.textSecondary)
+            Button { signingIn = true } label: {
+                Text("Sign in")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Theme.onColor)
+                    .padding(.horizontal, 16).frame(height: 34)
+                    .background(Theme.accent, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .disabled(address == nil)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.controlBorder, style: StrokeStyle(lineWidth: 1, dash: [4])))
+        .sheet(isPresented: $signingIn) {
+            if let address {
+                ProxyLoginView(serverID: conn.server.id, address: address) { ok in
+                    guard ok else { return }
+                    ProxyLogin.save(conn.server)
+                    Task { await conn.connect() }
+                }
+            }
+        }
+    }
+
+    /// The remote address, which is the one behind a proxy as a rule.
+    private var address: URL? {
+        conn.server.remoteURL.flatMap(ServerConfig.normalizedURL) ?? ServerConfig.normalizedURL(conn.server.url)
     }
 }

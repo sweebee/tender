@@ -104,4 +104,13 @@
     <string name="tender_is_locked">Tender заблокирован</string>
     <string name="unlock">Разблокировать</string>
     <string name="unlock_tender">Разблокировать Tender</string>
+    <string name="sign_in">Войти</string>
+    <string name="signed_in">Вход выполнен</string>
+    <string name="not_signed_in">Вход не выполнен</string>
+    <string name="sign_out">Выйти</string>
+    <string name="sign_in_login_page">Страница входа</string>
+    <string name="sign_in_login_page_info">Собственная страница входа прокси, например Authentik, Authelia или Cloudflare Access</string>
+    <string name="sign_in_again">Войдите снова</string>
+    <string name="login_expired">Срок действия вашего входа на прокси перед %1$s истёк.</string>
+    <string name="error_proxy_login">Прокси перед Frigate показывает свою страницу входа. Измените сервер и выберите для «Вход через» значение «Страница входа».</string>
 </resources>
