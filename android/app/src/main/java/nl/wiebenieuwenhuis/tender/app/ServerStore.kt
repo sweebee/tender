@@ -38,7 +38,7 @@ data class ServerConfig(
     val webLogin: Boolean? = null,
 ) {
     /** The app logs in to Frigate itself, not at a proxy in front of it. */
-    val signsInAtFrigate: Boolean get() = basicAuth != true && webLogin != true
+    val signsInAtFrigate: Boolean get() = basicAuth != true
 
     val initial: String get() = (name.trim().firstOrNull() ?: 'F').uppercase()
 

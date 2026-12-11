@@ -26,10 +26,6 @@
     <string name="server_url">URL сервера</string>
     <string name="username">Имя пользователя</string>
     <string name="password">Пароль</string>
-    <string name="sign_in_with">Вход через</string>
-    <string name="sign_in_proxy_basic">Прокси (Basic)</string>
-    <string name="sign_in_frigate_info">Собственный вход Frigate</string>
-    <string name="sign_in_proxy_basic_info">Отправляется с каждым запросом, для прокси вроде Authentik</string>
     <string name="optional">Необязательно</string>
     <string name="remote_address">Удалённый адрес</string>
     <string name="remote_address_subtitle">Запасной вариант вне домашней сети Wi-Fi</string>
@@ -108,9 +104,11 @@
     <string name="signed_in">Вход выполнен</string>
     <string name="not_signed_in">Вход не выполнен</string>
     <string name="sign_out">Выйти</string>
-    <string name="sign_in_login_page">Страница входа</string>
-    <string name="sign_in_login_page_info">Собственная страница входа прокси, например Authentik, Authelia или Cloudflare Access</string>
     <string name="sign_in_again">Войдите снова</string>
     <string name="login_expired">Срок действия вашего входа на прокси перед %1$s истёк.</string>
-    <string name="error_proxy_login">Прокси перед Frigate показывает свою страницу входа. Измените сервер и выберите для «Вход через» значение «Страница входа».</string>
+    <string name="advanced">Дополнительно</string>
+    <string name="advanced_info">Клиентский сертификат и заголовки</string>
+    <string name="error_proxy_basic">Прокси перед Frigate запрашивает имя пользователя и пароль. Измените сервер и введите их.</string>
+    <string name="error_proxy_basic_enter">Прокси перед Frigate запрашивает имя пользователя и пароль. Введите их и попробуйте снова.</string>
+    <string name="error_proxy_login">Прокси перед Frigate показывает свою страницу входа. Измените сервер, чтобы войти там.</string>
 </resources>

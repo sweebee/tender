@@ -55,18 +55,9 @@ enum ProxyLogin {
         }
     }
 
-    /// Hosts of the servers that sign in on a login page (`update`).
-    private static let loginHosts = Locked<Set<String>>([])
-
     /// Call when the servers change (`ClientCertificate.update` does).
     static func update(servers: [ServerConfig]) {
-        loginHosts.withLock { $0 = Set(servers.filter { $0.webLogin == true }.flatMap(hosts)) }
         restore(servers)
-    }
-
-    static func isLoginHost(_ host: String?) -> Bool {
-        guard let host = host?.lowercased() else { return false }
-        return loginHosts.withLock { $0.contains(host) }
     }
 
     // MARK: Kept past a restart
@@ -115,6 +106,14 @@ enum ProxyLogin {
     static func signOut(_ server: ServerConfig) async {
         for cookie in cookies(hosts: hosts(server)) { HTTPCookieStorage.shared.deleteCookie(cookie) }
         Keychain.delete(account: account(server.id))
-        try? await WKWebsiteDataStore.remove(forIdentifier: server.id)
+        await clearStore(server.id)
+    }
+
+    /// Empties the login page's store. Not `WKWebsiteDataStore.remove(forIdentifier:)`: that
+    /// crashes inside WebKit when no web view was opened since the app started.
+    @MainActor
+    static func clearStore(_ id: UUID) async {
+        let store = dataStore(for: id)
+        await store.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
     }
 }

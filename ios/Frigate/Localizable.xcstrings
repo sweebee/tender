@@ -6083,34 +6083,6 @@
         }
       }
     },
-    "Cloudflare Access asks for a sign-in here, which the app can't do. Edit the server and add a service token under Headers.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cloudflare Access verlangt hier eine Anmeldung, die die App nicht kann. Bearbeite den Server und füge unter Header ein Service-Token hinzu."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A Cloudflare Access itt bejelentkezést kér, amit az alkalmazás nem tud. Szerkeszd a szervert, és adj meg egy service tokent a Fejlécek alatt."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cloudflare Access vraagt hier om in te loggen, en dat kan de app niet. Bewerk de server en voeg een service token toe onder Headers."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cloudflare Access требует здесь входа, который приложение выполнить не может. Измените сервер и добавьте сервисный токен в разделе «Заголовки»."
-          }
-        }
-      }
-    },
     "Configuration": {
       "localizations": {
         "de": {
@@ -10319,34 +10291,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Уведомления Frigate на этом устройстве"
-          }
-        }
-      }
-    },
-    "Frigate's own login": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die eigene Anmeldung von Frigate"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A Frigate saját bejelentkezése"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "De eigen login van Frigate"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Собственный вход Frigate"
           }
         }
       }
@@ -16426,34 +16370,6 @@
         }
       }
     },
-    "Proxy (Basic)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Proxy (Basic)"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Proxy (Basic)"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Proxy (Basic)"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Прокси (Basic)"
-          }
-        }
-      }
-    },
     "PTZ": {
       "shouldTranslate": false
     },
@@ -19204,34 +19120,6 @@
         }
       }
     },
-    "Sent with every request, for a proxy like Authentik": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wird mit jeder Anfrage gesendet, für einen Proxy wie Authentik"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Minden kéréssel elküldve, például Authentik proxyhoz"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gaat mee met elk verzoek, voor een proxy zoals Authentik"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отправляется с каждым запросом, для прокси вроде Authentik"
-          }
-        }
-      }
-    },
     "Show values": {
       "localizations": {
         "de": {
@@ -19256,34 +19144,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Показать значения"
-          }
-        }
-      }
-    },
-    "Sign in with": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anmelden über"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bejelentkezés módja"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inloggen via"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вход через"
           }
         }
       }
@@ -23058,34 +22918,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Изображение появится, как только Frigate получит поток."
-          }
-        }
-      }
-    },
-    "The proxy in front of Frigate asks for a username and password. Edit the server and set Sign in with to Proxy (Basic).": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Proxy vor Frigate fragt nach Benutzername und Passwort. Bearbeite den Server und stelle „Anmelden über“ auf Proxy (Basic)."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A Frigate előtti proxy felhasználónevet és jelszót kér. Szerkeszd a szervert, és a Bejelentkezés módjánál válaszd a Proxy (Basic) lehetőséget."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "De proxy voor Frigate vraagt om een gebruikersnaam en wachtwoord. Bewerk de server en zet Inloggen via op Proxy (Basic)."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Прокси перед Frigate запрашивает имя пользователя и пароль. Измените сервер и выберите «Прокси (Basic)» в пункте «Вход через»."
           }
         }
       }
@@ -32857,34 +32689,6 @@
         }
       }
     },
-    "Login page": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anmeldeseite"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bejelentkezési oldal"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loginpagina"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Страница входа"
-          }
-        }
-      }
-    },
     "Sign in again": {
       "localizations": {
         "de": {
@@ -32909,34 +32713,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Войдите снова"
-          }
-        }
-      }
-    },
-    "The proxy's own login page, such as Authentik, Authelia or Cloudflare Access": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die eigene Anmeldeseite des Proxys, etwa Authentik, Authelia oder Cloudflare Access"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A proxy saját bejelentkezési oldala, például Authentik, Authelia vagy Cloudflare Access"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "De eigen loginpagina van de proxy, zoals Authentik, Authelia of Cloudflare Access"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Собственная страница входа прокси, например Authentik, Authelia или Cloudflare Access"
           }
         }
       }
@@ -32969,30 +32745,142 @@
         }
       }
     },
-    "The proxy in front of Frigate shows its login page. Edit the server and set Sign in with to Login page.": {
+    "Advanced": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Proxy vor Frigate zeigt seine Anmeldeseite. Bearbeite den Server und stelle Anmelden über auf Anmeldeseite."
+            "value": "Erweitert"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Frigate előtti proxy a bejelentkezési oldalát mutatja. Szerkeszd a szervert, és állítsd a Bejelentkezés módját Bejelentkezési oldalra."
+            "value": "Speciális"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "De proxy voor Frigate toont zijn loginpagina. Bewerk de server en zet Inloggen via op Loginpagina."
+            "value": "Geavanceerd"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Прокси перед Frigate показывает свою страницу входа. Измените сервер и выберите для «Вход через» значение «Страница входа»."
+            "value": "Дополнительно"
+          }
+        }
+      }
+    },
+    "Client certificate and headers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clientzertifikat und Header"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kliens-tanúsítvány és fejlécek"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clientcertificaat en headers"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Клиентский сертификат и заголовки"
+          }
+        }
+      }
+    },
+    "The proxy in front of Frigate asks for a username and password. Edit the server and enter them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Proxy vor Frigate fragt nach Benutzername und Passwort. Bearbeite den Server und gib sie ein."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Frigate előtti proxy felhasználónevet és jelszót kér. Szerkeszd a szervert, és add meg őket."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De proxy voor Frigate vraagt om een gebruikersnaam en wachtwoord. Bewerk de server en vul ze in."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прокси перед Frigate запрашивает имя пользователя и пароль. Измените сервер и введите их."
+          }
+        }
+      }
+    },
+    "The proxy in front of Frigate asks for a username and password. Enter them and try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Proxy vor Frigate fragt nach Benutzername und Passwort. Gib sie ein und versuche es erneut."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Frigate előtti proxy felhasználónevet és jelszót kér. Add meg őket, és próbáld újra."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De proxy voor Frigate vraagt om een gebruikersnaam en wachtwoord. Vul ze in en probeer het opnieuw."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прокси перед Frigate запрашивает имя пользователя и пароль. Введите их и попробуйте снова."
+          }
+        }
+      }
+    },
+    "The proxy in front of Frigate shows its login page. Edit the server to sign in there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Proxy vor Frigate zeigt seine Anmeldeseite. Bearbeite den Server, um dich dort anzumelden."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Frigate előtti proxy a bejelentkezési oldalát mutatja. Szerkeszd a szervert, hogy ott bejelentkezz."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De proxy voor Frigate toont zijn loginpagina. Bewerk de server om daar in te loggen."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прокси перед Frigate показывает свою страницу входа. Измените сервер, чтобы войти там."
           }
         }
       }

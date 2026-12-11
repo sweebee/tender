@@ -42,7 +42,6 @@ sealed class FrigateException(message: String) : IOException(message) {
     /** A server certificate the system does not trust, and the user did not trust either. */
     class UntrustedCertificate : FrigateException(L(R.string.error_untrusted_certificate))
     /** Cloudflare Access sent the request to its sign-in page, which an app cannot pass. */
-    class AccessLogin : FrigateException(L(R.string.error_access_login))
     /** A proxy in front of Frigate sent the request to its login page ([ProxyLogin]). */
     class ProxyLogin : FrigateException(L(R.string.error_proxy_login))
 }
@@ -128,7 +127,7 @@ class FrigateClient(val baseUrl: HttpUrl, private val base: OkHttpClient? = null
             val bytes = withContext(Dispatchers.IO) { res.body.bytes() }
             if (isLoginPage(res, req.url)) {
                 // A server that signs in on the login page: its sign-in has expired.
-                throw if (isAccessLogin(res) && !ProxyLogin.isLoginHost(req.url.host)) FrigateException.AccessLogin() else FrigateException.ProxyLogin()
+                throw FrigateException.ProxyLogin()
             }
             if (ClientCertificate.isRefusal(res, bytes)) throw FrigateException.ProxyRefused()
             if (res.code == 401 || res.code == 403) throw unauthorized(res)

@@ -139,7 +139,8 @@ private struct LoginWebView: UIViewRepresentable {
             }
         }
 
-        /// Frigate's version through the proxy, with the cookies just taken over.
+        /// Frigate answers through the proxy, with the cookies just taken over: its version, or its
+        /// own sign-in refused (Frigate's login, after the proxy's, follows when testing).
         private static func frigateAnswers(_ base: URL, choice: ClientCertificate.Choice?) async -> Bool {
             let config = URLSessionConfiguration.ephemeral
             config.timeoutIntervalForRequest = 10
@@ -150,10 +151,12 @@ private struct LoginWebView: UIViewRepresentable {
             let delegate = choice.map { ClientCertificateDelegate(choice: $0) } ?? .shared
             let session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
             defer { session.finishTasksAndInvalidate() }
-            guard let (data, response) = try? await session.data(from: base.appendingPathComponent("api/version")),
-                  let http = response as? HTTPURLResponse, http.statusCode == 200,
-                  http.url?.host?.lowercased() == base.host?.lowercased(),
-                  let text = String(data: data, encoding: .utf8) else { return false }
+            let url = base.appendingPathComponent("api/version")
+            guard let (data, response) = try? await session.data(from: url),
+                  let http = response as? HTTPURLResponse,
+                  !FrigateClient.isLoginPage(http, requested: url) else { return false }
+            if http.statusCode == 401 { return true }
+            guard http.statusCode == 200, let text = String(data: data, encoding: .utf8) else { return false }
             return text.trimmingCharacters(in: .whitespacesAndNewlines).first?.isNumber == true
         }
     }

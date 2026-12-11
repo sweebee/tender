@@ -26,10 +26,6 @@
     <string name="server_url">Server URL</string>
     <string name="username">Username</string>
     <string name="password">Password</string>
-    <string name="sign_in_with">Sign in with</string>
-    <string name="sign_in_proxy_basic">Proxy (Basic)</string>
-    <string name="sign_in_frigate_info">Frigate\'s own login</string>
-    <string name="sign_in_proxy_basic_info">Sent with every request, for a proxy like Authentik</string>
     <string name="optional">Optional</string>
     <string name="remote_address">Remote address</string>
     <string name="remote_address_subtitle">Fallback when not on home Wi-Fi</string>
@@ -106,9 +102,11 @@
     <string name="signed_in">Signed in</string>
     <string name="not_signed_in">Not signed in</string>
     <string name="sign_out">Sign out</string>
-    <string name="sign_in_login_page">Login page</string>
-    <string name="sign_in_login_page_info">The proxy\'s own login page, such as Authentik, Authelia or Cloudflare Access</string>
     <string name="sign_in_again">Sign in again</string>
     <string name="login_expired">Your sign-in at the proxy in front of %1$s has expired.</string>
-    <string name="error_proxy_login">The proxy in front of Frigate shows its login page. Edit the server and set Sign in with to Login page.</string>
+    <string name="advanced">Advanced</string>
+    <string name="advanced_info">Client certificate and headers</string>
+    <string name="error_proxy_basic">The proxy in front of Frigate asks for a username and password. Edit the server and enter them.</string>
+    <string name="error_proxy_basic_enter">The proxy in front of Frigate asks for a username and password. Enter them and try again.</string>
+    <string name="error_proxy_login">The proxy in front of Frigate shows its login page. Edit the server to sign in there.</string>
 </resources>

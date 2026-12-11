@@ -26,10 +26,6 @@
     <string name="server_url">Szerver URL-je</string>
     <string name="username">Felhasználónév</string>
     <string name="password">Jelszó</string>
-    <string name="sign_in_with">Bejelentkezés módja</string>
-    <string name="sign_in_proxy_basic">Proxy (Basic)</string>
-    <string name="sign_in_frigate_info">A Frigate saját bejelentkezése</string>
-    <string name="sign_in_proxy_basic_info">Minden kéréssel elküldve, például Authentik proxyhoz</string>
     <string name="optional">Nem kötelező</string>
     <string name="remote_address">Távoli cím</string>
     <string name="remote_address_subtitle">Tartalék, ha nem az otthoni Wi-Fin vagy</string>
@@ -106,9 +102,11 @@
     <string name="signed_in">Bejelentkezve</string>
     <string name="not_signed_in">Nincs bejelentkezve</string>
     <string name="sign_out">Kijelentkezés</string>
-    <string name="sign_in_login_page">Bejelentkezési oldal</string>
-    <string name="sign_in_login_page_info">A proxy saját bejelentkezési oldala, például Authentik, Authelia vagy Cloudflare Access</string>
     <string name="sign_in_again">Jelentkezz be újra</string>
     <string name="login_expired">A bejelentkezésed a(z) %1$s előtti proxynál lejárt.</string>
-    <string name="error_proxy_login">A Frigate előtti proxy a bejelentkezési oldalát mutatja. Szerkeszd a szervert, és állítsd a Bejelentkezés módját Bejelentkezési oldalra.</string>
+    <string name="advanced">Speciális</string>
+    <string name="advanced_info">Kliens-tanúsítvány és fejlécek</string>
+    <string name="error_proxy_basic">A Frigate előtti proxy felhasználónevet és jelszót kér. Szerkeszd a szervert, és add meg őket.</string>
+    <string name="error_proxy_basic_enter">A Frigate előtti proxy felhasználónevet és jelszót kér. Add meg őket, és próbáld újra.</string>
+    <string name="error_proxy_login">A Frigate előtti proxy a bejelentkezési oldalát mutatja. Szerkeszd a szervert, hogy ott bejelentkezz.</string>
 </resources>

@@ -26,10 +26,6 @@
     <string name="server_url">Server-URL</string>
     <string name="username">Gebruikersnaam</string>
     <string name="password">Wachtwoord</string>
-    <string name="sign_in_with">Inloggen via</string>
-    <string name="sign_in_proxy_basic">Proxy (Basic)</string>
-    <string name="sign_in_frigate_info">De eigen login van Frigate</string>
-    <string name="sign_in_proxy_basic_info">Gaat mee met elk verzoek, voor een proxy zoals Authentik</string>
     <string name="optional">Optioneel</string>
     <string name="remote_address">Extern adres</string>
     <string name="remote_address_subtitle">Als je niet op je thuisnetwerk zit</string>
@@ -106,9 +102,11 @@
     <string name="signed_in">Ingelogd</string>
     <string name="not_signed_in">Niet ingelogd</string>
     <string name="sign_out">Uitloggen</string>
-    <string name="sign_in_login_page">Loginpagina</string>
-    <string name="sign_in_login_page_info">De eigen loginpagina van de proxy, zoals Authentik, Authelia of Cloudflare Access</string>
     <string name="sign_in_again">Opnieuw inloggen</string>
     <string name="login_expired">Je login bij de proxy voor %1$s is verlopen.</string>
-    <string name="error_proxy_login">De proxy voor Frigate toont zijn loginpagina. Bewerk de server en zet Inloggen via op Loginpagina.</string>
+    <string name="advanced">Geavanceerd</string>
+    <string name="advanced_info">Clientcertificaat en headers</string>
+    <string name="error_proxy_basic">De proxy voor Frigate vraagt om een gebruikersnaam en wachtwoord. Bewerk de server en vul ze in.</string>
+    <string name="error_proxy_basic_enter">De proxy voor Frigate vraagt om een gebruikersnaam en wachtwoord. Vul ze in en probeer het opnieuw.</string>
+    <string name="error_proxy_login">De proxy voor Frigate toont zijn loginpagina. Bewerk de server om daar in te loggen.</string>
 </resources>

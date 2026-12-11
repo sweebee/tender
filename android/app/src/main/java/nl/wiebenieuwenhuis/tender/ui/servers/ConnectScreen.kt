@@ -1,6 +1,9 @@
 package nl.wiebenieuwenhuis.tender.ui.servers
 
-import nl.wiebenieuwenhuis.tender.ui.components.RowDivider
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.clickable
 import nl.wiebenieuwenhuis.tender.api.ProxyLogin
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
@@ -83,7 +86,6 @@ import nl.wiebenieuwenhuis.tender.app.ServerConfig
 import nl.wiebenieuwenhuis.tender.app.ServerConnection
 import nl.wiebenieuwenhuis.tender.ui.ConnectRoute
 import nl.wiebenieuwenhuis.tender.ui.LocalNav
-import nl.wiebenieuwenhuis.tender.ui.components.ChoiceRow
 import nl.wiebenieuwenhuis.tender.ui.components.ConfirmDialog
 import nl.wiebenieuwenhuis.tender.ui.components.PasswordField
 import nl.wiebenieuwenhuis.tender.ui.components.ProgressButton
@@ -113,14 +115,18 @@ fun ConnectScreen(route: ConnectRoute, onboarding: Boolean = false) {
     var password by rememberSaveable { mutableStateOf(existing?.password ?: "") }
     /**
      * Where the app signs in: "frigate", "basic" (a proxy's Basic auth) or "page" (the proxy's
-     * login page, [ProxyLogin]).
+     * login page, [ProxyLogin]). Found by Test and save, from what the server answers.
      */
     var signIn by rememberSaveable {
         mutableStateOf(if (existing?.webLogin == true) "page" else if (existing?.basicAuth == true) "basic" else "frigate")
     }
     val basicAuth = signIn == "basic"
-    /** The proxy's login page, open for this address; test and save again once signed in when `thenSave`. */
-    var loginPage by remember { mutableStateOf<Pair<HttpUrl, Boolean>?>(null) }
+    /** The proxy's login page, open for this address. */
+    var loginPage by remember { mutableStateOf<LoginPage?>(null) }
+    /** The client certificate and headers, folded away until needed. */
+    var showAdvanced by rememberSaveable {
+        mutableStateOf(existing?.certAlias != null || existing?.let { ProxyHeaders.stored(it.id).isNotEmpty() } == true)
+    }
     var loginHttp by remember { mutableStateOf<okhttp3.OkHttpClient?>(null) }
     /** Bumped after signing in or out, to read the cookie store again. */
     var loginChanged by remember { mutableStateOf(0) }
@@ -149,8 +155,6 @@ fun ConnectScreen(route: ConnectRoute, onboarding: Boolean = false) {
     LaunchedEffect(url, remoteUrl, username, password, useRemote, headers, basicAuth) {
         localResult = null; remoteResult = null; saveAnyway = false
     }
-    // An error about how to sign in is old news once the choice changes.
-    LaunchedEffect(signIn) { error = null }
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmRemoveCertificate by remember { mutableStateOf(false) }
     val scanner = remember { NetworkScanner() }
@@ -170,7 +174,9 @@ fun ConnectScreen(route: ConnectRoute, onboarding: Boolean = false) {
     val canSave = ServerConfig.normalizedUrl(url) != null
 
     val context = LocalContext.current
-    fun testAndSave() = scope.launch {
+    fun testAndSave(triedBefore: Set<String> = emptySet()): kotlinx.coroutines.Job = scope.launch {
+        // The login page counts as tried once it opened in this press, not because it was in use.
+        val tried = if (signIn == "page") triedBefore else triedBefore + signIn
         error = null
         val guesses = ServerAddress.candidates(url)
         if (guesses.isEmpty()) { error = FrigateException.InvalidUrl().message; return@launch }
@@ -224,7 +230,7 @@ fun ConnectScreen(route: ConnectRoute, onboarding: Boolean = false) {
             var server = (existing ?: ServerConfig(id = draftId, name = "", url = "")).copy(
                 name = name.trim().ifEmpty { base.host },
                 url = baseStr,
-                username = username.ifEmpty { null }?.takeIf { signIn != "page" },
+                username = username.ifEmpty { null },
                 basicAuth = basicAuth.takeIf { it },
                 webLogin = (signIn == "page").takeIf { it },
                 remoteUrl = remoteBase?.toString()?.trimEnd('/'),
@@ -248,14 +254,31 @@ fun ConnectScreen(route: ConnectRoute, onboarding: Boolean = false) {
                 val b = async { login(remoteFound) }
                 a.await() to b.await()
             }
-            // The proxy shows its login page: open it, and test again once signed in.
-            if (signIn == "page") {
-                for ((failure, address) in listOf(remoteFailure to remoteFound, localFailure to found)) {
-                    if (failure !is FrigateException.ProxyLogin || address == null) continue
+            // How to sign in follows from the answer: a proxy's login page opens here, and a proxy's
+            // Basic sign-in or Frigate's own takes the username and password. Test again with that.
+            val failures = listOf(remoteFailure to remoteFound, localFailure to found).filter { it.first != null }
+            failures.firstOrNull { it.first is FrigateException.ProxyLogin && it.second != null }?.second?.let { address ->
+                if ("page" !in tried) {
                     loginHttp = ClientCertificate.testClient(certAlias, listOf(address), trusted.toSet(), sent)
-                    loginPage = address to true
+                    loginPage = LoginPage(address, thenSave = true, tried = tried + "page")
                     return@launch
                 }
+            }
+            val asksBasic = failures.any { it.first is FrigateException.ProxyBasic }
+            val wants = when {
+                asksBasic -> "basic"
+                signIn == "basic" && failures.any { it.first is FrigateException.Unauthorized } -> "frigate"
+                else -> null
+            }
+            if (wants != null && wants !in tried && username.isNotEmpty()) {
+                signIn = wants
+                testAndSave(tried)
+                return@launch
+            }
+            if (asksBasic && username.isEmpty()) {
+                localResult = null; remoteResult = null
+                error = L(R.string.error_proxy_basic_enter)
+                return@launch
             }
             val localError = localFailure?.let { it.message ?: L(R.string.could_not_reach) }
             val remoteError = remoteFailure?.let { it.message ?: L(R.string.could_not_reach) }
@@ -280,7 +303,7 @@ fun ConnectScreen(route: ConnectRoute, onboarding: Boolean = false) {
             ProxyHeaders.save(server.id, headers)
             if (signIn == "page") ProxyLogin.save(server)
             else if (existing?.webLogin == true) ProxyLogin.signOut(existing)
-            AppModel.save(server, password.ifEmpty { null }?.takeIf { signIn != "page" })
+            AppModel.save(server, password.ifEmpty { null })
             if (!onboarding) nav.popBackStack()
         } finally {
             testing = false
@@ -314,54 +337,43 @@ fun ConnectScreen(route: ConnectRoute, onboarding: Boolean = false) {
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false, imeAction = ImeAction.Next))
                 localResult?.let { ResultLine(it) }
-                if (signIn != "page") {
+                if (signIn == "page") {
+                    // Signed in on the proxy's login page, which Test and save found and opened.
+                    val address = (if (useRemote && remoteUrl.isNotBlank()) remoteUrl else url).let { ServerAddress.candidates(it).firstOrNull() }
+                    val urls = listOfNotNull(url, remoteUrl.takeIf { useRemote }).mapNotNull { ServerConfig.normalizedUrl(it) }
+                    val signedIn = remember(loginChanged, urls) { ProxyLogin.isSignedIn(urls) }
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (signedIn) {
+                            Icon(Icons.Filled.CheckCircle, null, tint = androidx.compose.ui.graphics.Color(0xFF3ECF6E), modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.signed_in), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        } else {
+                            Text(stringResource(R.string.not_signed_in), style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                        }
+                        TextButton(enabled = signedIn || address != null, onClick = {
+                            if (signedIn) {
+                                val server = existing ?: ServerConfig(id = draftId, name = "", url = url, remoteUrl = remoteUrl.takeIf { useRemote })
+                                ProxyLogin.signOut(server, urls)
+                                loginChanged++
+                                // Test and save finds out again how to sign in.
+                                signIn = "frigate"
+                            } else if (address != null) {
+                                loginHttp = ClientCertificate.testClient(certAlias, listOf(address), trusted.toSet(), ProxyHeaders.map(headers))
+                                loginPage = LoginPage(address, thenSave = false)
+                            }
+                        }) { Text(stringResource(if (signedIn) R.string.sign_out else R.string.sign_in)) }
+                    }
+                }
+                // With a proxy's login page too, for Frigate's own login behind it.
+                run {
                     OutlinedTextField(username, { username = it }, label = { Text(stringResource(R.string.username)) }, placeholder = { Text(stringResource(R.string.optional)) },
                         singleLine = true, modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next))
                     PasswordField(password, { password = it }, stringResource(R.string.password))
                 }
-                SectionCard {
-                    ChoiceRow(
-                        stringResource(R.string.sign_in_with), listOf("frigate", "basic", "page"), signIn,
-                        label = { when (it) { "basic" -> stringResource(R.string.sign_in_proxy_basic); "page" -> stringResource(R.string.sign_in_login_page); else -> "Frigate" } },
-                        onSelect = { signIn = it },
-                        subtitle = stringResource(when (signIn) {
-                            "basic" -> R.string.sign_in_proxy_basic_info
-                            "page" -> R.string.sign_in_login_page_info
-                            else -> R.string.sign_in_frigate_info
-                        }),
-                    )
-                    if (signIn == "page") {
-                        // The remote address, which is the one behind a proxy as a rule.
-                        val address = (if (useRemote && remoteUrl.isNotBlank()) remoteUrl else url).let { ServerAddress.candidates(it).firstOrNull() }
-                        val urls = listOfNotNull(url, remoteUrl.takeIf { useRemote }).mapNotNull { ServerConfig.normalizedUrl(it) }
-                        val signedIn = remember(loginChanged, urls) { ProxyLogin.isSignedIn(urls) }
-                        RowDivider()
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (signedIn) {
-                                Icon(Icons.Filled.CheckCircle, null, tint = androidx.compose.ui.graphics.Color(0xFF3ECF6E), modifier = Modifier.size(20.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.signed_in), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                            } else {
-                                Text(stringResource(R.string.not_signed_in), style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                            }
-                            TextButton(enabled = signedIn || address != null, onClick = {
-                                if (signedIn) {
-                                    val server = existing ?: ServerConfig(id = draftId, name = "", url = url, remoteUrl = remoteUrl.takeIf { useRemote })
-                                    ProxyLogin.signOut(server, urls)
-                                    loginChanged++
-                                } else if (address != null) {
-                                    loginHttp = ClientCertificate.testClient(certAlias, listOf(address), trusted.toSet(),
-                                        ProxyHeaders.with(ProxyHeaders.map(headers), basicAuth, username, password))
-                                    loginPage = address to false
-                                }
-                            }) { Text(stringResource(if (signedIn) R.string.sign_out else R.string.sign_in)) }
-                        }
-                    }
-                }
-                loginPage?.let { (address, thenSave) ->
-                    ProxyLoginDialog(address, loginHttp ?: nl.wiebenieuwenhuis.tender.api.Http.client) { visited ->
+                loginPage?.let { page ->
+                    ProxyLoginDialog(page.address, loginHttp ?: nl.wiebenieuwenhuis.tender.api.Http.client) { visited ->
                         loginPage = null
                         loginHttp?.let { scope.launch { ClientCertificate.closeTestClient(it) } }
                         loginHttp = null
@@ -369,7 +381,8 @@ fun ConnectScreen(route: ConnectRoute, onboarding: Boolean = false) {
                         if (visited != null) {
                             // Kept with the draft's ID, so signing out later clears the identity provider too.
                             existing?.let { ProxyLogin.save(it.copy(webLogin = true), visited) }
-                            if (thenSave) testAndSave()
+                            signIn = "page"
+                            if (page.thenSave) testAndSave(page.tried)
                         }
                     }
                 }
@@ -385,6 +398,18 @@ fun ConnectScreen(route: ConnectRoute, onboarding: Boolean = false) {
                     }
                 }
                 SectionCard {
+                    // Folds the client certificate and headers away; open when one is set.
+                    Row(Modifier.fillMaxWidth().clickable { showAdvanced = !showAdvanced }.padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.advanced), style = MaterialTheme.typography.bodyLarge)
+                            Text(stringResource(R.string.advanced_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Icon(Icons.Filled.ExpandMore, null, Modifier.rotate(if (showAdvanced) 180f else 0f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                AnimatedVisibility(showAdvanced) { Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                SectionCard {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.client_certificate), style = MaterialTheme.typography.bodyLarge)
@@ -396,6 +421,7 @@ fun ConnectScreen(route: ConnectRoute, onboarding: Boolean = false) {
                     }
                 }
                 HeadersCard(headers) { headers = it }
+                } }
                 // Another certificate: the message about the last test no longer applies.
                 LaunchedEffect(certAlias) { error = null }
                 error?.let {
@@ -654,3 +680,6 @@ private fun isOnline(context: android.content.Context): Boolean {
     val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
     return caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
 }
+
+/** The proxy's login page to open; Test and save runs again once signed in when [thenSave]. */
+private data class LoginPage(val address: HttpUrl, val thenSave: Boolean, val tried: Set<String> = emptySet())

@@ -22,7 +22,7 @@ struct ServerConfig: Codable, Identifiable, Hashable {
     var trustedCertificates: [String]?
 
     /// The app logs in to Frigate itself, not at a proxy in front of it.
-    var signsInAtFrigate: Bool { basicAuth != true && webLogin != true }
+    var signsInAtFrigate: Bool { basicAuth != true }
 
     var initial: String { String(name.trimmingCharacters(in: .whitespaces).first ?? "F").uppercased() }
     var tint: Color { Theme.tint(tintIndex) }

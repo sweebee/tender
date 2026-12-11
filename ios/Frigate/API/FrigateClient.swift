@@ -10,8 +10,6 @@ enum FrigateError: LocalizedError {
     case httpsPort
     /// The server's certificate is not one the system or the user trusts.
     case untrustedCertificate
-    /// Cloudflare Access sent the request to its sign-in page, which an app cannot pass.
-    case accessLogin
     /// A proxy in front of Frigate asks for a Basic sign-in that the app did not send.
     case proxyBasic
     /// A proxy in front of Frigate sent the request to its login page (`ProxyLogin`).
@@ -26,9 +24,8 @@ enum FrigateError: LocalizedError {
         case .proxyRefused: return L("The proxy in front of Frigate refused the connection. If it asks for a client certificate, add one.")
         case .httpsPort: return L("This port uses https. Use https:// in the address.")
         case .untrustedCertificate: return L("The server's certificate is not trusted. Edit the server and choose Test and save to check it.")
-        case .accessLogin: return L("Cloudflare Access asks for a sign-in here, which the app can't do. Edit the server and add a service token under Headers.")
-        case .proxyBasic: return L("The proxy in front of Frigate asks for a username and password. Edit the server and set Sign in with to Proxy (Basic).")
-        case .proxyLogin: return L("The proxy in front of Frigate shows its login page. Edit the server and set Sign in with to Login page.")
+        case .proxyBasic: return L("The proxy in front of Frigate asks for a username and password. Edit the server and enter them.")
+        case .proxyLogin: return L("The proxy in front of Frigate shows its login page. Edit the server to sign in there.")
         }
     }
 }
@@ -145,7 +142,7 @@ final class FrigateClient: @unchecked Sendable {
         guard let http = response as? HTTPURLResponse else { return data }
         if Self.isLoginPage(http, requested: req.url) {
             // A server that signs in on the login page: its sign-in has expired.
-            throw Self.isAccessLogin(http) && !ProxyLogin.isLoginHost(req.url?.host) ? FrigateError.accessLogin : FrigateError.proxyLogin
+            throw FrigateError.proxyLogin
         }
         if ClientCertificate.isRefusal(http, body: data) { throw FrigateError.proxyRefused }
         if Self.isHTTPSPort(http, body: data) { throw FrigateError.httpsPort }

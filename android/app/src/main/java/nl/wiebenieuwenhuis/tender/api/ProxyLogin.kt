@@ -43,17 +43,8 @@ object ProxyLogin {
 
     fun isSignedIn(urls: List<String>): Boolean = urls.any { cookies(it) != null }
 
-    // Hosts of the servers that sign in on a login page.
-    @Volatile private var loginHosts: Set<String> = emptySet()
-
     /** Call when the servers change ([ClientCertificate.update] does). */
-    fun update(servers: List<ServerConfig>) {
-        loginHosts = servers.filter { it.webLogin == true }
-            .flatMap { s -> urls(s).mapNotNull { it.toHttpUrlOrNull()?.host?.lowercase() } }.toSet()
-        restore(servers)
-    }
-
-    fun isLoginHost(host: String?): Boolean = host?.lowercase()?.let { it in loginHosts } == true
+    fun update(servers: List<ServerConfig>) = restore(servers)
 
     /**
      * Keeps the server's cookies as they are now, and the hosts the login page went through
@@ -107,13 +98,16 @@ object ProxyLogin {
         }
     }
 
-    /** Frigate's version through the proxy, with the cookies in the store. */
+    /**
+     * Frigate answers through the proxy, with the cookies in the store: its version, or its own
+     * sign-in refused (Frigate's login, after the proxy's, follows when testing).
+     */
     suspend fun frigateAnswers(base: HttpUrl, http: OkHttpClient = Http.client): Boolean = withContext(Dispatchers.IO) {
         val url = base.newBuilder().addPathSegment("api").addPathSegment("version").build()
         runCatching {
             Http.withTimeout(10, http).newCall(Request.Builder().url(url).build()).execute().use { res ->
-                res.code == 200 && res.request.url.host.equals(base.host, ignoreCase = true) &&
-                    res.body.string().trim().firstOrNull()?.isDigit() == true
+                !FrigateClient.isLoginPage(res, url) && (res.code == 401 ||
+                    res.code == 200 && res.body.string().trim().firstOrNull()?.isDigit() == true)
             }
         }.getOrDefault(false)
     }
