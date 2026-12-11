@@ -129,5 +129,6 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
     implementation(libs.androidx.fragment)
+    implementation(libs.androidx.biometric)
     testImplementation(libs.junit)
 }

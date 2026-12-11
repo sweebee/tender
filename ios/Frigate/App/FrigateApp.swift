@@ -10,6 +10,7 @@ struct FrigateApp: App {
     init() {
         TextViewSafety.install()
         AppAudio.start()
+        _ = AppLock.shared  // locks before the first window shows, when it is on
         let tab = UITabBarAppearance()
         tab.configureWithOpaqueBackground()
         tab.backgroundColor = UIColor {

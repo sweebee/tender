@@ -92,4 +92,14 @@
     <string name="error_untrusted_certificate">The server\'s certificate is not trusted. Edit the server and choose Test and save to check it.</string>
     <string name="save_anyway">Save anyway</string>
     <string name="trust_certificate_message">%1$s uses a certificate that this device does not trust. Frigate makes one itself for port 8971. Trust it only if this is your server.\n\nSHA-256: %2$s</string>
+    <string name="app_lock">App lock</string>
+    <string name="app_lock_subtitle">Fingerprint, face or screen lock when opening Tender</string>
+    <string name="app_lock_unavailable">Set a screen lock on this device to use the app lock.</string>
+    <string name="app_lock_require">Require</string>
+    <string name="lock_immediately">Immediately</string>
+    <string name="lock_after_1_minute">After 1 minute</string>
+    <string name="lock_after_15_minutes">After 15 minutes</string>
+    <string name="tender_is_locked">Tender is locked</string>
+    <string name="unlock">Unlock</string>
+    <string name="unlock_tender">Unlock Tender</string>
 </resources>

@@ -172,6 +172,40 @@
           }
         }
       }
+    },
+    "NSFaceIDUsageDescription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entsperre Tender mit Face ID, wenn die App-Sperre aktiv ist."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock Tender with Face ID when the app lock is on."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oldd fel a Tendert Face ID-val, ha be van kapcsolva az alkalmazászár."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ontgrendel Tender met Face ID als de app-vergrendeling aan staat."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разблокируйте Tender с помощью Face ID, когда включена блокировка приложения."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

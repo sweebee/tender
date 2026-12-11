@@ -92,4 +92,14 @@
     <string name="error_untrusted_certificate">Het certificaat van de server wordt niet vertrouwd. Bewerk de server en kies Test en bewaar om het te controleren.</string>
     <string name="save_anyway">Toch bewaren</string>
     <string name="trust_certificate_message">%1$s gebruikt een certificaat dat dit apparaat niet vertrouwt. Frigate maakt er zelf een voor poort 8971. Vertrouw het alleen als dit je eigen server is.\n\nSHA-256: %2$s</string>
+    <string name="app_lock">App-vergrendeling</string>
+    <string name="app_lock_subtitle">Vingerafdruk, gezicht of schermvergrendeling bij het openen van Tender</string>
+    <string name="app_lock_unavailable">Stel een schermvergrendeling in op dit apparaat om de app-vergrendeling te gebruiken.</string>
+    <string name="app_lock_require">Vragen</string>
+    <string name="lock_immediately">Meteen</string>
+    <string name="lock_after_1_minute">Na 1 minuut</string>
+    <string name="lock_after_15_minutes">Na 15 minuten</string>
+    <string name="tender_is_locked">Tender is vergrendeld</string>
+    <string name="unlock">Ontgrendel</string>
+    <string name="unlock_tender">Ontgrendel Tender</string>
 </resources>

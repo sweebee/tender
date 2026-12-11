@@ -94,4 +94,14 @@
     <string name="error_untrusted_certificate">Приложение не доверяет сертификату сервера. Измените сервер и выберите «Проверить и сохранить», чтобы проверить сертификат.</string>
     <string name="save_anyway">Всё равно сохранить</string>
     <string name="trust_certificate_message">%1$s использует сертификат, которому это устройство не доверяет. Frigate создаёт его сам для порта 8971. Доверяйте, только если это ваш сервер.\n\nSHA-256: %2$s</string>
+    <string name="app_lock">Блокировка приложения</string>
+    <string name="app_lock_subtitle">Отпечаток пальца, лицо или блокировка экрана при открытии Tender</string>
+    <string name="app_lock_unavailable">Настройте блокировку экрана на этом устройстве, чтобы использовать блокировку приложения.</string>
+    <string name="app_lock_require">Запрашивать</string>
+    <string name="lock_immediately">Сразу</string>
+    <string name="lock_after_1_minute">Через 1 минуту</string>
+    <string name="lock_after_15_minutes">Через 15 минут</string>
+    <string name="tender_is_locked">Tender заблокирован</string>
+    <string name="unlock">Разблокировать</string>
+    <string name="unlock_tender">Разблокировать Tender</string>
 </resources>
