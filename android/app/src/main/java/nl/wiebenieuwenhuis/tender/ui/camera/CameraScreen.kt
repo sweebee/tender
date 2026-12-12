@@ -164,6 +164,7 @@ import nl.wiebenieuwenhuis.tender.ui.ItemCache
 import nl.wiebenieuwenhuis.tender.ui.LocalNav
 import nl.wiebenieuwenhuis.tender.ui.PlaybackRoute
 import nl.wiebenieuwenhuis.tender.ui.components.EmptyState
+import nl.wiebenieuwenhuis.tender.ui.components.KeepScreenOn
 import nl.wiebenieuwenhuis.tender.ui.components.LabelIcon
 import nl.wiebenieuwenhuis.tender.ui.tv.TvCameraOverlay
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -204,6 +205,7 @@ import java.util.Date
  */
 @Composable
 fun CameraScreen(route: CameraRoute) {
+    KeepScreenOn(AppModel.keepScreenOn)
     val nav = LocalNav.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()

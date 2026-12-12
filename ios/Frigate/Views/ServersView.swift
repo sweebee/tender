@@ -330,6 +330,10 @@ struct LiveSettingsView: View {
                     row(ToggleRow(title: L("Labels on live video"),
                                   subtitle: L("The clock, recording status, switched-off chips, object icons and motion dot over the live picture, on the tiles and in a camera's live view. A time in the picture itself comes from the camera."),
                                   isOn: model.liveLabels) { on in withAnimation { model.liveLabels = on } })
+                    divider
+                    row(ToggleRow(title: L("Keep screen on"),
+                                  subtitle: L("The screen does not dim or lock while Live or a camera's live view is open."),
+                                  isOn: model.keepScreenOn) { model.keepScreenOn = $0 })
                 }
                 .card()
 

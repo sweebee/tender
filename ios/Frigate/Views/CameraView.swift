@@ -102,6 +102,7 @@ struct CameraView: View {
             }
         }
         .background { keyCommands }
+        .keepsScreenOn()
         .sheet(item: $share) { ShareSheet(items: $0.items) }
         .navigationDestination(isPresented: $showDebug) { CameraDebugView(serverID: route.serverID, camera: route.camera) }
         .overlay(alignment: .top) { ExportToast(state: toast) }
@@ -1226,6 +1227,7 @@ struct FullscreenLiveView: View {
             .padding(16)
         }
         .statusBarHidden()
+        .keepsScreenOn()
     }
 }
 
