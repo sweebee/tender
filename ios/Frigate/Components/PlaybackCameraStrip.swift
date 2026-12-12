@@ -9,6 +9,8 @@ struct PlaybackCameraStrip: View {
     let current: String
     /// Wall-clock time at the playhead.
     let wallTime: Double
+    /// The video plays on (not paused, not scrubbed).
+    let playing: Bool
     let dayStart: Double
     let dayEnd: Double
     /// The thumbnails' height.
@@ -24,6 +26,9 @@ struct PlaybackCameraStrip: View {
     @State private var activity: [String: [MotionActivity]] = [:]
     @State private var loaded = false
     @State private var throttle = StripThrottle()
+    /// The moment the row shows, and the camera playing then (its preview is not in the row).
+    @State private var shownTime = Double.nan
+    @State private var shownFor = ""
     private let bucket: Double = 30
 
     private var others: [CameraConfig] { conn.cameras.filter { $0.name != current } }
@@ -37,7 +42,14 @@ struct PlaybackCameraStrip: View {
         }
         // Each moment once per second: previews have about one frame a second. While the
         // timeline flies by, a few times a second: each is a seek in every camera's preview.
-        .onChange(of: Int(wallTime), initial: true) { _, _ in throttle.send(wallTime) { show($0) } }
+        // While the video plays on, as in Frigate, the row stays where it was, and follows only
+        // after a jump or every half minute: a seek in every camera's preview each second took
+        // the decoders and the connection away from the recording, which then stuttered.
+        .onChange(of: Int(wallTime), initial: true) { _, _ in
+            if playing && shownFor == current && abs(wallTime - shownTime) < 30 { return }
+            throttle.send(wallTime) { show($0) }
+        }
+        .onChange(of: current) { _, _ in throttle.send(wallTime) { show($0) } }
         .task(id: "\(conn.server.id)|\(conn.cameras.map(\.name))|\(dayStart)") { await load() }
     }
 
@@ -71,7 +83,9 @@ struct PlaybackCameraStrip: View {
     }
 
     private func show(_ t: Double) {
-        for (_, p) in previews { p.show(t) }
+        shownTime = t
+        shownFor = current
+        for (name, p) in previews where name != current { p.show(t) }
     }
 
     /// Motion in the bucket around `t` for one camera.

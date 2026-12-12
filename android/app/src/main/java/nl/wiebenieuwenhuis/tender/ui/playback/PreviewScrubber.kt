@@ -80,6 +80,8 @@ class PreviewScrubber(private val scope: CoroutineScope) {
     private var seeking = false
     private var seekGeneration = 0
     private var pendingMs: Long? = null
+    /** The position in the loaded file last asked for. */
+    private var lastMs: Long? = null
 
     private val listener = object : Player.Listener {
         override fun onRenderedFirstFrame() {
@@ -91,6 +93,15 @@ class PreviewScrubber(private val scope: CoroutineScope) {
 
         override fun onVideoSizeChanged(size: VideoSize) {
             if (size.width > 0 && size.height > 0) videoAspect = size.width * size.pixelWidthHeightRatio / size.height
+        }
+
+        override fun onSurfaceSizeChanged(width: Int, height: Int) {
+            // A frame decoded before the picture had its surface (a camera that just came into
+            // the row) is not drawn: seek to it again now there is one.
+            if (width > 0 && height > 0 && !showing && loadedSrc != null && pendingMs == null) {
+                pendingMs = lastMs ?: return
+                seekNext()
+            }
         }
     }
 
@@ -125,7 +136,8 @@ class PreviewScrubber(private val scope: CoroutineScope) {
             if (itemSrc != p.src) {
                 itemSrc = p.src
                 // The previous hour's last frame stays on the surface until the new one lands.
-                player.setMediaItem(MediaItem.fromUri(client.previewFileUrl(p.src)), ((wall - p.start) * 1000).toLong().coerceAtLeast(0))
+                lastMs = ((wall - p.start) * 1000).toLong().coerceAtLeast(0)
+                player.setMediaItem(MediaItem.fromUri(client.previewFileUrl(p.src)), lastMs!!)
                 player.prepare()
                 seeking = true
                 watchSeek()
@@ -133,6 +145,7 @@ class PreviewScrubber(private val scope: CoroutineScope) {
             }
         }
         pendingMs = ((wall - p.start) * 1000).toLong().coerceAtLeast(0)
+        lastMs = pendingMs
         seekNext()
     }
 
