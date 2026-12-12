@@ -26,7 +26,11 @@ import java.util.Locale
  */
 object DeepLinks {
     /** A section at its start: a link does not land on what the section showed last. */
-    private fun openSection(nav: NavHostController, route: Any) = selectTab(nav, route, alreadySelected = true)
+    private fun openSection(nav: NavHostController, route: Any) {
+        selectTab(nav, route, alreadySelected = true)
+        // Not on the stack before: it opened as a tab, with what it showed last; back to its start.
+        nav.popBackStack(route, inclusive = false)
+    }
 
     /** frigate://add?url=…&name=…: adds the server (it is tested on connecting). */
     fun addServer(uri: Uri) {
