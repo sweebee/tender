@@ -26,9 +26,10 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * A camera's live view. `fill`: opens with the video filling the window (tablet), for the next
- * camera picked with the arrow keys while the previous one filled it.
+ * camera picked with the arrow keys or swiped to while the previous one filled it. `turned`: the
+ * same on a phone turned sideways by the full-screen button, which stays in full screen.
  */
-@Serializable data class CameraRoute(val serverId: String, val camera: String, val fill: Boolean = false)
+@Serializable data class CameraRoute(val serverId: String, val camera: String, val fill: Boolean = false, val turned: Boolean = false)
 
 /** A camera's debug view: Frigate's annotated stream and the objects it tracks now. */
 @Serializable data class CameraDebugRoute(val serverId: String, val camera: String)
