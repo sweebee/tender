@@ -358,9 +358,19 @@ private fun EventDetail(route: EventRoute, conn: ServerConnection, item: ReviewI
         val ids = item.detections
         coroutineScope {
             val loadedEvents = async { runCatching { c.events(ids) }.getOrDefault(emptyList()) }
+            // null when Frigate did not answer (a timeout): that is not "no recording".
             val segments = async { runCatching { c.recordings(item.camera, start, end) }.getOrNull() }
             events = loadedEvents.await()
-            val segs = segments.await()
+            var segs = segments.await()
+            // Frigate writes an event's segments a little after it ends: for an item that ended
+            // just now (or still runs) ask again for half a minute, with the spinner, before
+            // saying there is no recording.
+            var tries = 0
+            while (segs != null && segs.isEmpty() && end > nowSeconds() - 120 && tries < 10) {
+                delay(3000)
+                tries++
+                segs = runCatching { c.recordings(item.camera, start, end) }.getOrNull()
+            }
             if (segs != null && segs.isEmpty()) {
                 noRecording = true
             } else if (videoStart == null) {

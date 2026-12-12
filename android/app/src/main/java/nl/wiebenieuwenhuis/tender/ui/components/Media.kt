@@ -14,6 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,6 +42,7 @@ import coil3.request.crossfade
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nl.wiebenieuwenhuis.tender.TenderApplication
 import nl.wiebenieuwenhuis.tender.api.Http
@@ -54,12 +58,23 @@ fun RemoteImage(
     contentDescription: String? = null,
 ) {
     val ctx = LocalContext.current
-    AsyncImage(
-        model = url?.let { ImageRequest.Builder(ctx).data(it).crossfade(true).build() },
-        contentDescription = contentDescription,
-        modifier = modifier,
-        contentScale = contentScale,
-    )
+    // Two more tries when the picture did not load (Frigate busy or slow to answer): one slow
+    // moment left object cards empty for good. Coil keeps no failures, so a new request loads it again.
+    var attempt by remember(url) { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+    key(url, attempt) {
+        AsyncImage(
+            model = url?.let { ImageRequest.Builder(ctx).data(it).crossfade(true).build() },
+            contentDescription = contentDescription,
+            modifier = modifier,
+            contentScale = contentScale,
+            onError = { error ->
+                // Not for an answer that will not change, such as a 404.
+                val http = (error.result.throwable as? coil3.network.HttpException)?.response?.code
+                if (attempt < 2 && (http == null || http >= 500)) scope.launch { delay(2000L * (attempt + 1)); attempt++ }
+            },
+        )
+    }
 }
 
 /** The last frame shown per URL, so a picture shows at once when a screen comes back. */
