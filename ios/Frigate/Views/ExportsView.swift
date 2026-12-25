@@ -278,6 +278,7 @@ struct ExportsView: View {
                 .padding(.bottom, 24)
             }
             .refreshable { await Task { await load() }.value }
+            .tabBarReturnsOnQuickScrollUp()
         }
         .screenBackground()
         .toolbar(.hidden, for: .navigationBar)
