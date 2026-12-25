@@ -122,7 +122,8 @@ screen breaks one, it is a bug.
 - Content that scrolls runs to the bottom of the screen, under the floating tab bar, and on
   iOS 26 shrinks the tab bar while scrolling down, also in custom timelines that scroll by drag.
   At the top of a list the tab bar is always full. An ordinary scroll up brings it back anywhere
-  in the list, only a slow one (reading back a few rows) leaves it small. The same on a timeline,
+  in the list as the finger lifts, only a slow one (reading back a few rows) leaves it small, and
+  every scroll down shrinks it again. The same on a timeline,
   which has no top to reach.
 - Full screen on a phone in portrait turns to landscape; leaving full screen returns to portrait.
   A picture taller than wide (a doorbell) fills the upright screen instead and the phone is not

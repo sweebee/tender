@@ -62,17 +62,43 @@ struct FrigateApp: App {
 }
 
 /// Brings the shrunken tab bar back from a scroll. The system does that only at the top of a
-/// scroll view, which the timeline never reaches: a quick scroll up asks for it anywhere.
-@MainActor @Observable
+/// scroll view, which the timeline never reaches: a scroll up asks for it anywhere.
+/// It asks the tab bar controller itself: through SwiftUI's state it costs frames in mid-scroll.
+@MainActor
 final class TabBarReturn {
     static let shared = TabBarReturn()
-    private(set) var scrollingUp = false
+    /// The bar may have shrunk since it last came back. Asking for a full bar again costs a frame.
+    private var mayBeSmall = true
+    private weak var controller: UITabBarController?
 
-    func set(_ up: Bool) { if scrollingUp != up { scrollingUp = up } }
+    /// The content went down, or another screen came up: the system may have shrunk the bar.
+    func mayHaveShrunk() { mayBeSmall = true }
+
+    func show() {
+        guard #available(iOS 26.0, *), mayBeSmall, let bar = tabBarController() else { return }
+        mayBeSmall = false
+        bar.tabBarMinimizeBehavior = .never
+        // Straight back to the system's own behaviour, so the next scroll down shrinks the bar.
+        // The bar stays full until then.
+        bar.tabBarMinimizeBehavior = .onScrollDown
+    }
+
+    private func tabBarController() -> UITabBarController? {
+        if let controller, controller.viewIfLoaded?.window != nil { return controller }
+        func find(_ vc: UIViewController?) -> UITabBarController? {
+            guard let vc else { return nil }
+            if let tab = vc as? UITabBarController { return tab }
+            return vc.children.lazy.compactMap(find).first
+        }
+        controller = UIApplication.shared.connectedScenes.lazy
+            .compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }
+            .compactMap(find).first
+        return controller
+    }
 }
 
 extension View {
-    /// On a scroll view under the tab bar: a quick scroll up brings the shrunken tab bar back,
+    /// On a scroll view under the tab bar: a scroll up brings the shrunken tab bar back,
     /// a slow one leaves it small, scrolling down shrinks it again.
     func tabBarReturnsOnQuickScrollUp() -> some View { modifier(QuickScrollUpReturnsTabBar()) }
 }
@@ -92,11 +118,9 @@ private struct QuickScrollUpReturnsTabBar: ViewModifier {
                 }
                 .onScrollPhaseChange { _, phase in
                     // Not a scroll set from code, such as a jump to an item.
-                    tracker.byFinger = phase == .interacting || phase == .decelerating
-                    // Back to the system's own behaviour; the bar stays as it is until the next scroll.
-                    if phase == .idle { TabBarReturn.shared.set(false) }
+                    tracker.dragging = phase == .interacting
                 }
-                .onDisappear { TabBarReturn.shared.set(false) }
+                .onDisappear { TabBarReturn.shared.mayHaveShrunk() }
         } else {
             content
         }
@@ -113,7 +137,18 @@ final class ScrollSpeedTracker {
         var end: CGFloat
     }
 
-    var byFinger = false { didSet { if !byFinger { anchor = nil } } }
+    /// The bar comes back when the finger lifts, not under it: the system decides once per touch
+    /// whether to shrink it, so a bar that came back in mid-drag stayed when the finger turned down.
+    var dragging = false {
+        didSet {
+            guard !dragging else { return }
+            if wentUp { TabBarReturn.shared.show() }
+            wentUp = false
+            anchor = nil
+        }
+    }
+    /// This drag went up at an ordinary speed and has not turned down since.
+    private var wentUp = false
     private var anchor: (y: CGFloat, time: TimeInterval)?
 
     /// Points per second up before the bar returns: an ordinary scroll up, not a finger reading
@@ -121,32 +156,33 @@ final class ScrollSpeedTracker {
     private static let quick: CGFloat = 350
     /// The speed is taken over at least this long; single frames are too uneven.
     private static let window: TimeInterval = 0.08
-    /// Points down before the bar may shrink again, so a shaky finger does not.
-    private static let downDistance: CGFloat = 12
+    /// Points down in that time that count as turning, so a finger lifting does not.
+    private static let turned: CGFloat = 4
 
     func moved(_ sample: Sample) {
         // The bounce at either end is not the finger's speed; at the top the system shows the bar.
-        guard byFinger, sample.y > 0, sample.y < sample.end else { anchor = nil; return }
+        guard dragging, sample.y > 0, sample.y < sample.end else { anchor = nil; return }
         let now = ProcessInfo.processInfo.systemUptime
         guard let from = anchor else { anchor = (sample.y, now); return }
+        guard now - from.time >= Self.window else { return }
         let moved = sample.y - from.y
-        if moved >= Self.downDistance {
-            TabBarReturn.shared.set(false)
-            anchor = (sample.y, now)
-        } else if now - from.time >= Self.window {
-            if moved / (now - from.time) <= -Self.quick { TabBarReturn.shared.set(true) }
-            anchor = (sample.y, now)
+        if moved > 0 { TabBarReturn.shared.mayHaveShrunk() }
+        if moved > Self.turned {
+            wentUp = false
+        } else if moved / (now - from.time) <= -Self.quick {
+            wentUp = true
         }
+        anchor = (sample.y, now)
     }
 }
 
 /// iOS 26 and later: the tab bar shrinks to the open tab's icon while scrolling down, and comes
-/// back at the top of the list, on a quick scroll up or on a tap, so a list of cameras or events
+/// back at the top of the list, on a scroll up or on a tap, so a list of cameras or events
 /// has more of the screen.
 private struct MinimizingTabBar: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
-            content.tabBarMinimizeBehavior(TabBarReturn.shared.scrollingUp ? .never : .onScrollDown)
+            content.tabBarMinimizeBehavior(.onScrollDown)
         } else {
             content
         }

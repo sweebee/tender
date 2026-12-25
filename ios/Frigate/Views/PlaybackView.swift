@@ -1442,7 +1442,7 @@ struct TimelineScrollSurface: View {
     @State private var position = ScrollPosition()
     @State private var offset: CGFloat = 0
     @State private var start: CGFloat?
-    /// A quick scroll up brings the tab bar back, scrolling down lets it shrink again.
+    /// A scroll up brings the tab bar back; the system shrinks it on a scroll down.
     @State private var speed = ScrollSpeedTracker()
 
     var body: some View {
@@ -1462,14 +1462,13 @@ struct TimelineScrollSurface: View {
             }
         }
         .onScrollPhaseChange { _, phase in
+            speed.dragging = phase == .interacting
             switch phase {
             case .tracking, .interacting:
-                if start == nil { start = offset; speed.byFinger = true; onBegin() }
+                if start == nil { start = offset; onBegin() }
             case .idle:
                 if start != nil {
                     start = nil
-                    speed.byFinger = false
-                    TabBarReturn.shared.set(false)
                     onEnd()
                     // Back to the middle, unseen, so the next drag has room either way.
                     position.scrollTo(y: Self.height / 2)
@@ -1477,7 +1476,7 @@ struct TimelineScrollSurface: View {
             default: break
             }
         }
-        .onDisappear { TabBarReturn.shared.set(false) }
+        .onDisappear { TabBarReturn.shared.mayHaveShrunk() }
         .accessibilityHidden(true)
     }
 }
