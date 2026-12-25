@@ -74,7 +74,6 @@ struct ReviewView: View {
                             // Other filters show other items: start at the top again.
                             .id(filterKey)
                             .refreshable { await Task { await reload() }.value }
-                            .tabBarReturnsOnScrollUp()
                             if showsTimeline {
                                 // Beside the grid, like Frigate's review page; tap or drag to jump.
                                 ReviewTimeline(entries: entries, visibility: visibility) { entry in

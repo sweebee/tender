@@ -61,80 +61,10 @@ struct FrigateApp: App {
     }
 }
 
-/// Brings the shrunken tab bar back from a scroll. The system does that only at the top of a
-/// scroll view, which the timeline never reaches: a scroll up asks for it anywhere.
-/// It asks the tab bar controller itself: through SwiftUI's state it costs frames in mid-scroll.
-@MainActor
-final class TabBarReturn {
-    static let shared = TabBarReturn()
-    private weak var controller: UITabBarController?
-
-    func show() {
-        guard #available(iOS 26.0, *), let bar = tabBarController() else { return }
-        bar.tabBarMinimizeBehavior = .never
-        // Straight back to the system's own behaviour, so the next scroll down shrinks the bar.
-        // The bar stays full until then.
-        bar.tabBarMinimizeBehavior = .onScrollDown
-    }
-
-    private func tabBarController() -> UITabBarController? {
-        if let controller, controller.viewIfLoaded?.window != nil { return controller }
-        func find(_ vc: UIViewController?) -> UITabBarController? {
-            guard let vc else { return nil }
-            if let tab = vc as? UITabBarController { return tab }
-            return vc.children.lazy.compactMap(find).first
-        }
-        controller = UIApplication.shared.connectedScenes.lazy
-            .compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }
-            .compactMap(find).first
-        return controller
-    }
-}
-
-extension View {
-    /// On a scroll view under the tab bar: a scroll up brings the shrunken tab bar back,
-    /// a slow one leaves it small, scrolling down shrinks it again.
-    func tabBarReturnsOnScrollUp() -> some View { modifier(ScrollUpReturnsTabBar()) }
-}
-
-/// Looks only when the finger lands and lifts, so the scroll itself costs nothing. Not while it
-/// moves: the system decides once per touch whether to shrink the bar, so a bar that came back in
-/// mid-drag stayed when the finger turned down.
-private struct ScrollUpReturnsTabBar: ViewModifier {
-    /// Where the finger took hold, and when.
-    @State private var grip = Grip()
-
-    private final class Grip { var y: CGFloat = 0; var time: TimeInterval = 0 }
-
-    /// Points per second up at which the finger lifts: a flick or a scroll that goes on.
-    private static let flick: CGFloat = 200
-    /// The same over the whole drag, for a finger that stops before it lifts. Slower is reading
-    /// back a few rows.
-    private static let drag: CGFloat = 100
-
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.onScrollPhaseChange { old, phase, context in
-                let y = context.geometry.contentOffset.y, now = ProcessInfo.processInfo.systemUptime
-                if phase == .interacting {
-                    grip.y = y
-                    grip.time = now
-                } else if old == .interacting {
-                    // The velocity comes in points per millisecond.
-                    let lift = (context.velocity?.dy ?? 0) * 1000
-                    let up = (grip.y - y) / max(now - grip.time, 0.05)
-                    if lift <= -Self.flick || (up >= Self.drag && lift < Self.flick) { TabBarReturn.shared.show() }
-                }
-            }
-        } else {
-            content
-        }
-    }
-}
-
 /// iOS 26 and later: the tab bar shrinks to the open tab's icon while scrolling down, and comes
-/// back at the top of the list, on a scroll up or on a tap, so a list of cameras or events
-/// has more of the screen.
+/// back at the top of the list or on a tap, so a list of cameras or events has more of the screen.
+/// All of it is the system's own: bringing the bar back on any scroll up was tried and dropped, as
+/// the system has no animation for it.
 private struct MinimizingTabBar: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
