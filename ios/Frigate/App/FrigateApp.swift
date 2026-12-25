@@ -116,10 +116,11 @@ final class ScrollSpeedTracker {
     var byFinger = false { didSet { if !byFinger { anchor = nil } } }
     private var anchor: (y: CGFloat, time: TimeInterval)?
 
-    /// Points per second up before the bar returns: a flick, not a finger reading back a few rows.
-    private static let quick: CGFloat = 900
+    /// Points per second up before the bar returns: an ordinary scroll up, not a finger reading
+    /// back a few rows.
+    private static let quick: CGFloat = 350
     /// The speed is taken over at least this long; single frames are too uneven.
-    private static let window: TimeInterval = 0.05
+    private static let window: TimeInterval = 0.08
     /// Points down before the bar may shrink again, so a shaky finger does not.
     private static let downDistance: CGFloat = 12
 
