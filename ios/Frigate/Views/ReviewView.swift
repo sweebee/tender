@@ -216,16 +216,8 @@ struct ReviewView: View {
         return labels.sorted()
     }
 
-    /// Zones configured on the cameras in view, plus any seen in the loaded items.
-    private var availableZones: [String] {
-        var zones = Set<String>()
-        for (conn, cam) in availableCameras where cameraFilter.isEmpty || cameraFilter.contains(conn.cameraKey(cam.name)) {
-            zones.formUnion(cam.zones?.keys ?? [:].keys)
-        }
-        for e in entries { zones.formUnion(e.item.data.zones ?? []) }
-        zones.formUnion(zoneFilter)
-        return zones.sorted()
-    }
+    /// The zones of the cameras in view, per server.
+    private var zoneLists: [[ZoneOption]] { connections.map { $0.zones(in: cameraFilter) } }
 
     private var filters: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -307,7 +299,7 @@ struct ReviewView: View {
                         Chip(title: labelFilter.isEmpty ? L("Labels") : labelFilter.map(FrigateFormat.labelName).sorted().joined(separator: ", "),
                              outlined: !labelFilter.isEmpty, trailingChevron: true)
                     }
-                    if !availableZones.isEmpty {
+                    if !zoneFilter.isEmpty || zoneLists.contains(where: { !$0.isEmpty }) {
                         Menu {
                             MenuCheck(L("All zones"), isOn: zoneFilter.isEmpty) { zoneFilter = [] }
                             // With several servers, zones are grouped under their server's name.
@@ -315,16 +307,16 @@ struct ReviewView: View {
                                 let zones = conn.zones(in: cameraFilter)
                                 if !zones.isEmpty {
                                     Section(connections.count > 1 ? conn.server.name : "") {
-                                        ForEach(zones, id: \.self) { z in
-                                            MenuCheck(FrigateFormat.prettyName(z), isOn: zoneFilter.contains(z)) {
-                                                if zoneFilter.contains(z) { zoneFilter.remove(z) } else { zoneFilter.insert(z) }
+                                        ForEach(zones) { z in
+                                            MenuCheck(z.name, isOn: zoneFilter.contains(z.id)) {
+                                                if zoneFilter.contains(z.id) { zoneFilter.remove(z.id) } else { zoneFilter.insert(z.id) }
                                             }
                                         }
                                     }
                                 }
                             }
                         } label: {
-                            Chip(title: zoneFilter.isEmpty ? L("Zones") : zoneFilter.map(FrigateFormat.prettyName).sorted().joined(separator: ", "),
+                            Chip(title: zoneFilter.isEmpty ? L("Zones") : FrigateFormat.zonesTitle(zoneFilter, zoneLists + connections.map { $0.zones() }),
                                  outlined: !zoneFilter.isEmpty, trailingChevron: true)
                         }
                     }
@@ -637,8 +629,8 @@ struct ReviewRow: View {
         var parts: [String] = []
         if showServer && item.data.metadata?.trimmedTitle == nil { parts.append(conn.server.name) }
         parts.append(FrigateFormat.time(item.start))
-        let zones = (item.data.zones ?? []).map(FrigateFormat.prettyName)
-        if !zones.isEmpty { parts.append(zones.joined(separator: ", ").lowercased()) }
+        let zones = FrigateFormat.zoneNames(item.data.zones, conn.config?.cameras[item.camera])
+        if !zones.isEmpty { parts.append(zones.joined(separator: ", ")) }
         let subs = item.data.subLabels ?? []
         if !subs.isEmpty { parts.append(subs.joined(separator: ", ")) }
         return parts.joined(separator: " · ")

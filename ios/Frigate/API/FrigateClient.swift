@@ -477,8 +477,7 @@ final class FrigateClient: @unchecked Sendable {
         guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return ([], nil) }
         let list = (obj["profiles"] as? [[String: Any]] ?? []).compactMap { p -> (name: String, title: String)? in
             guard let name = p["name"] as? String else { return nil }
-            let friendly = (p["friendly_name"] as? String).flatMap { $0.isEmpty ? nil : $0 }
-            return (name, friendly ?? FrigateFormat.prettyName(name))
+            return (name, FrigateNames.friendly(p["friendly_name"] as? String, name))
         }
         return (list, obj["active_profile"] as? String)
     }

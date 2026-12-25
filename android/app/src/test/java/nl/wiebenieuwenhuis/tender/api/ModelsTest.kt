@@ -120,4 +120,22 @@ class ModelsTest {
         assertEquals("Side yard", Format.zoneName(null, "front_door", "side_yard"))
         assertEquals("Side yard", Format.zoneName(json("{}"), "front_door", "side_yard"))
     }
+
+    @Test fun zonesThatShareANameGetTheirCameraBehindIt() {
+        val door = CameraConfig.from("voordeur", json("""{ "zones": { "Voordeur": {}, "pad": {} } }"""))
+        val bell = CameraConfig.from("deurbel", json("""{ "zones": { "voordeur_deurbel": { "friendly_name": "Voordeur" } } }"""))
+        assertEquals(listOf("pad" to "Pad", "voordeur_deurbel" to "Voordeur (Deurbel)", "Voordeur" to "Voordeur (Voordeur)"),
+            Format.zoneNames(listOf(door, bell)).toList())
+        // Nothing to tell apart with only one of the cameras in the list.
+        assertEquals(mapOf("voordeur_deurbel" to "Voordeur"), Format.zoneNames(listOf(bell)))
+        // The same zone on two cameras is one filter option, so it needs no camera.
+        val other = CameraConfig.from("achterdeur", json("""{ "zones": { "pad": {} } }"""))
+        assertEquals(mapOf("pad" to "Pad", "Voordeur" to "Voordeur"), Format.zoneNames(listOf(door, other)))
+    }
+
+    @Test fun chosenZonesAreNamedAsInTheirList() {
+        val lists = listOf(mapOf("a" to "Oprit (Carport)"), mapOf("a" to "Oprit", "b" to "Achter"))
+        assertEquals("Achter, Oprit (Carport)", Format.zonesTitle(setOf("a", "b"), lists))
+        assertEquals("Side yard", Format.zonesTitle(setOf("side_yard"), lists))
+    }
 }

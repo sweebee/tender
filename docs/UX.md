@@ -8,6 +8,9 @@ screen breaks one, it is a bug.
 
 - When Frigate's web UI does something a certain way, the app does it the same way: the same
   names (Live, Review, Explore), the same flows, the same capitalisation of labels.
+- Cameras and zones go by the friendly name from Frigate's config, written as the user wrote it
+  (no lowercasing); without one, the name tidied up. Zones that share a name in a filter get their
+  camera behind it: "Front door (Doorbell)".
 - Features that do not work reliably are left out, not shipped half-working (as with 4× playback).
 - Hide what does not apply: no plate search without plates, no talk or PTZ on a camera that is
   offline, no user management when Frigate runs without authentication.

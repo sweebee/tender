@@ -603,7 +603,7 @@ struct EventDetailView: View {
 
     private var tiles: some View {
         let score = infoEvents.compactMap(\.bestScore).max()
-        let zones = (focus.map { $0.zones ?? [] } ?? item.data.zones ?? []).map(FrigateFormat.prettyName)
+        let zones = FrigateFormat.zoneNames(focus.map { $0.zones ?? [] } ?? item.data.zones, conn?.config?.cameras[item.camera])
         let subLabels = (focus == nil ? item.data.subLabels ?? [] : []) + infoEvents.compactMap { $0.subLabel?.name }.filter { !$0.isEmpty }
         let plates = infoEvents.compactMap(\.recognizedPlate)
         let third: (String, String) = {
@@ -864,7 +864,7 @@ struct EventDetailView: View {
                     } label: {
                         HStack(spacing: 12) {
                             Circle().fill(dotColor(entry)).frame(width: 8, height: 8)
-                            Text(entry.description).font(.system(size: 14)).foregroundStyle(Theme.text)
+                            Text(entry.description(camera: conn?.config?.cameras[item.camera])).font(.system(size: 14)).foregroundStyle(Theme.text)
                             Spacer()
                             Text(FrigateFormat.time(Date(timeIntervalSince1970: entry.timestamp), seconds: true))
                                 .font(.system(size: 13).monospacedDigit()).foregroundStyle(Theme.textSecondary)

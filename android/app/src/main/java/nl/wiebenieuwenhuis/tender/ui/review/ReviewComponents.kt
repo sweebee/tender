@@ -149,7 +149,7 @@ fun ReviewRow(
         if (showServer && title == null) add(conn.server.name)
         add(Format.time(item.startTime))
         val zones = item.zones.map { Format.zoneName(conn.camera(item.camera), it) }
-        if (zones.isNotEmpty()) add(zones.joinToString(", ").lowercase(Locale.getDefault()))
+        if (zones.isNotEmpty()) add(zones.joinToString(", "))
         if (item.subLabels.isNotEmpty()) add(item.subLabels.joinToString(", "))
     }.joinToString(" · ")
 

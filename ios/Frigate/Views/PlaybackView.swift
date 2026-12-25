@@ -82,6 +82,8 @@ private struct FilterBarKey: Equatable {
     let filter: ReviewFilter
     let reviewIDs: [String]
     let camera: String
+    /// The camera's config is in, with its zones.
+    let configured: Bool
 }
 
 struct PlaybackView: View {
@@ -418,9 +420,10 @@ struct PlaybackView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         SegmentedBar(options: [Tab.events, .detail], selection: $sideTab) { tabTitle($0) }
                             .padding(.horizontal, 16)
-                        Stable(key: FilterBarKey(filter: filter, reviewIDs: reviews.map(\.id), camera: camera)) {
+                        Stable(key: FilterBarKey(filter: filter, reviewIDs: reviews.map(\.id), camera: camera,
+                                      configured: conn?.config?.cameras[camera] != nil)) {
                             ReviewFilterBar(filter: $filter, reviews: reviews,
-                                            zones: (conn?.config?.cameras[camera]?.zones?.keys).map(Array.init) ?? [])
+                                            camera: conn?.config?.cameras[camera])
                         }
                         .stable()
                         if sideTab == .detail { detailList() } else { eventsList }
@@ -459,9 +462,10 @@ struct PlaybackView: View {
             horizontalTimeline.padding(.horizontal, 16)
             SegmentedBar(options: [Tab.events, .detail], selection: $sideTab) { tabTitle($0) }
                 .padding(.horizontal, 16)
-            Stable(key: FilterBarKey(filter: filter, reviewIDs: reviews.map(\.id), camera: camera)) {
+            Stable(key: FilterBarKey(filter: filter, reviewIDs: reviews.map(\.id), camera: camera,
+                                      configured: conn?.config?.cameras[camera] != nil)) {
                 ReviewFilterBar(filter: $filter, reviews: reviews,
-                                zones: (conn?.config?.cameras[camera]?.zones?.keys).map(Array.init) ?? [])
+                                camera: conn?.config?.cameras[camera])
             }
             .stable()
             if sideTab == .detail { detailList() } else { eventsList }
@@ -601,9 +605,10 @@ struct PlaybackView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 12)
                 .padding(.bottom, 8)
-            Stable(key: FilterBarKey(filter: filter, reviewIDs: reviews.map(\.id), camera: camera)) {
+            Stable(key: FilterBarKey(filter: filter, reviewIDs: reviews.map(\.id), camera: camera,
+                                      configured: conn?.config?.cameras[camera] != nil)) {
                 ReviewFilterBar(filter: $filter, reviews: reviews,
-                                zones: (conn?.config?.cameras[camera]?.zones?.keys).map(Array.init) ?? [])
+                                camera: conn?.config?.cameras[camera])
             }
             .stable()
             .padding(.bottom, 8)
@@ -1070,7 +1075,7 @@ struct PlaybackView: View {
     /// Frigate's "Detail": the playing event opened up with its objects and their lifecycle.
     private func detailList(compact: Bool = false) -> some View {
         PlaybackDetailList(reviews: visibleReviews, playingID: currentReview?.id, wallTime: wallTime,
-                           annotationOffset: annotationOffset, client: client, serverID: route.serverID,
+                           annotationOffset: annotationOffset, client: client, serverID: route.serverID, camera: conn?.config?.cameras[camera],
                            actions: reviewActions, compact: compact) { t in
             jump(toWall: t, autoplay: true, earlier: 2)
             keepOverlay()
@@ -1126,7 +1131,7 @@ struct PlaybackView: View {
                                 VStack(alignment: .leading, spacing: 5) {
                                     HStack(spacing: 5) { ForEach(r.labels, id: \.self) { LabelIcon(label: $0, size: 20) } }
                                     Text(FrigateFormat.time(r.start, seconds: true)).font(.system(size: 14, weight: .semibold))
-                                    let zones = (r.data.zones ?? []).map(FrigateFormat.prettyName)
+                                    let zones = FrigateFormat.zoneNames(r.data.zones, conn?.config?.cameras[camera])
                                     Text(zones.isEmpty ? (r.severity == .alert ? L("Alert") : L("Detection")) : L("Zone: \(zones.joined(separator: ", "))"))
                                         .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                                 }

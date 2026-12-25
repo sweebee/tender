@@ -226,13 +226,13 @@ private fun ColumnScope.TvExploreFilters(vm: ExploreViewModel, close: () -> Unit
         }
     }
 
-    val zonesByServer = conns.map { it to it.zones(filter.cameras) }.filter { it.second.isNotEmpty() }
+    val zonesByServer = vm.zonesByServer()
     if (zonesByServer.isNotEmpty()) {
         TvPanelHeader(stringResource(R.string.explore_zones))
         TvPanelRow(stringResource(R.string.explore_all_zones), leading = { TvCheck(filter.zones.isEmpty(), it) }) { vm.filter = vm.filter.copy(zones = emptySet()) }
         for ((conn, zones) in zonesByServer) {
             if (several) TvPanelHeader(conn.server.name)
-            for (z in zones) TvPanelRow(conn.zoneName(z), leading = { TvCheck(z in filter.zones, it) }) {
+            for ((z, name) in zones) TvPanelRow(name, leading = { TvCheck(z in filter.zones, it) }) {
                 vm.filter = vm.filter.copy(zones = vm.filter.zones.toggle(z))
             }
         }

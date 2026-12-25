@@ -37,6 +37,23 @@ object Format {
             cam.raw["zones"][zone]["friendly_name"].str()?.takeIf { it.isNotBlank() }
         } ?: prettyName(zone)
 
+    /**
+     * What to call each zone of these cameras in one list, by name: zones that share a name get
+     * their camera behind it, "Front door (Doorbell)", as they are filtered on separately.
+     */
+    fun zoneNames(cameras: List<CameraConfig>): Map<String, String> {
+        val names = cameras.flatMap { it.zones }.distinct().associateWith { zoneName(cameras, it) }
+        val shared = names.values.groupingBy { it.lowercase() }.eachCount().filterValues { it > 1 }.keys
+        return names.mapValues { (zone, name) ->
+            if (name.lowercase() !in shared) name
+            else "$name (${cameras.filter { zone in it.zones }.joinToString(", ") { it.displayName }})"
+        }.entries.sortedBy { it.value.lowercase() }.associate { it.toPair() }
+    }
+
+    /** The chosen zones in words, named as in the first of these lists ([zoneNames]) that has them. */
+    fun zonesTitle(zones: Set<String>, lists: List<Map<String, String>>): String =
+        zones.map { z -> lists.firstNotNullOfOrNull { it[z] } ?: prettyName(z) }.sorted().joinToString(", ")
+
     /** A Frigate object label in the user's language (person → persoon), with a capital first letter. */
     fun labelName(raw: String): String {
         val ctx = TenderApplication.context

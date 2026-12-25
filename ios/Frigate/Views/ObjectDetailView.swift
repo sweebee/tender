@@ -116,7 +116,7 @@ struct ObjectDetailView: View {
     }
 
     private var tiles: some View {
-        let zones = (event.zones ?? []).map(FrigateFormat.prettyName)
+        let zones = FrigateFormat.zoneNames(event.zones, camera)
         let duration = event.endTime.map { $0 - event.startTime }
         return HStack(spacing: 8) {
             tile(L("SCORE"), event.bestScore.map { "\(Int(($0 * 100).rounded()))%" } ?? "–")
@@ -152,7 +152,7 @@ struct ObjectDetailView: View {
                 ForEach(Array(timeline.enumerated()), id: \.offset) { _, entry in
                     HStack(spacing: 12) {
                         Circle().fill(dotColor(entry)).frame(width: 8, height: 8)
-                        Text(entry.description).font(.system(size: 14)).foregroundStyle(Theme.text)
+                        Text(entry.description(camera: camera)).font(.system(size: 14)).foregroundStyle(Theme.text)
                         Spacer()
                         Text(FrigateFormat.time(Date(timeIntervalSince1970: entry.timestamp), seconds: true))
                             .font(.system(size: 13).monospacedDigit()).foregroundStyle(Theme.textSecondary)

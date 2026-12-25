@@ -349,7 +349,7 @@ final class PushManager {
     static func zoneNames(_ cameras: [CameraConfig]) -> [String: [String: String]] {
         Dictionary(cameras.map { cam in
             (cam.name, (cam.zones ?? [:]).reduce(into: [String: String]()) { names, zone in
-                names[zone.key] = zone.value.friendlyName.flatMap { $0.isEmpty ? nil : $0 } ?? FrigateNames.pretty(zone.key)
+                names[zone.key] = cam.zoneName(zone.key)
             })
         }) { a, _ in a }
     }
