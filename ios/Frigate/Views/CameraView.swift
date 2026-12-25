@@ -525,7 +525,7 @@ struct CameraView: View {
                     .fadingControls(overlayVisible)
                 // Objects being tracked, like the label beside the time in playback.
                 HStack(spacing: 6) {
-                    ForEach(conn?.activeObjects[camera.name] ?? [], id: \.self) { LabelIcon(label: $0, size: VideoChip.height) }
+                    ForEach(conn?.activeObjects(camera.name) ?? [], id: \.self) { LabelIcon(label: $0, size: VideoChip.height) }
                 }
                 .fadingControls(overlayVisible)
             }
@@ -748,7 +748,7 @@ struct CameraView: View {
                     // Upright: the chips on a line of their own.
                     if isNarrow {
                         HStack(spacing: 8) {
-                            ForEach(conn.activeObjects[camera.name] ?? [], id: \.self) { LabelIcon(label: $0, size: 22) }
+                            ForEach(conn.activeObjects(camera.name), id: \.self) { LabelIcon(label: $0, size: 22) }
                             Spacer(minLength: 0)
                             fullscreenChips(conn: conn, camera: camera)
                         }
@@ -794,7 +794,7 @@ struct CameraView: View {
                         .opacity(cameraOn ? 1 : 0.4)
                         .simultaneousGesture(TapGesture().onEnded { keepOverlay() })
                         Spacer(minLength: 0)
-                        if !isNarrow { ForEach(conn.activeObjects[camera.name] ?? [], id: \.self) { LabelIcon(label: $0, size: 22) } }
+                        if !isNarrow { ForEach(conn.activeObjects(camera.name), id: \.self) { LabelIcon(label: $0, size: 22) } }
                         // On this screen's own stack, as in portrait: back returns here, still in
                         // full screen. (It used to open in Explore, where back left the app in
                         // landscape on a screen made for portrait.)

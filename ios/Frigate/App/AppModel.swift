@@ -34,6 +34,27 @@ struct LiveObject: Equatable, Identifiable {
     }
 }
 
+/// What a camera's tile shows of its activity. One per camera and set only on a change: Frigate
+/// sends a message for every step of every object, and each would redraw all tiles, also in
+/// mid-scroll.
+@Observable @MainActor
+final class CameraNow {
+    fileprivate(set) var motion = false
+    /// An object is moving in view.
+    fileprivate(set) var tracking = false
+    /// Labels of the tracked objects, parked ones too.
+    fileprivate(set) var labels: [String] = []
+
+    fileprivate func set(_ act: CameraActivity?) {
+        let act = act ?? CameraActivity()
+        if motion != act.motion { motion = act.motion }
+        if tracking == act.tracking.isEmpty { tracking.toggle() }
+        var seen = Set<String>()
+        let now = act.objects.map(\.label).filter { seen.insert($0).inserted }
+        if labels != now { labels = now }
+    }
+}
+
 /// Live state of one configured server.
 @Observable @MainActor
 final class ServerConnection: Identifiable {
@@ -76,12 +97,8 @@ final class ServerConnection: Identifiable {
     var describesReviewsOnRequest = false
     /// Labels of objects currently being tracked, per camera: from Frigate's websocket while it
     /// is connected (at once, as the web UI), else from the last poll of in-progress events.
-    var activeObjects: [String: [String]] {
-        guard feedLive else { return polledObjects }
-        return activity.mapValues { act in
-            var seen = Set<String>()
-            return act.objects.map(\.label).filter { seen.insert($0).inserted }
-        }
+    func activeObjects(_ cam: String) -> [String] {
+        feedLive ? now(cam).labels : polledObjects[cam] ?? []
     }
     private var polledObjects: [String: [String]] = [:]
     /// The websocket has sent its first snapshot of tracked objects and is still open.
@@ -90,8 +107,26 @@ final class ServerConnection: Identifiable {
     var lastActivity: [String: Date] = [:]
     /// When the config was last fetched; it is fetched again now and then to pick up new cameras.
     private var configLoaded = Date.distantPast
-    /// Live motion and tracking per camera, pushed by Frigate over its websocket.
-    var activity: [String: CameraActivity] = [:]
+    /// Live motion and tracking per camera, pushed by Frigate over its websocket. Changes with
+    /// every step of an object: a view that needs less reads `now(_:)` or `movingCameras`.
+    private(set) var activity: [String: CameraActivity] = [:] {
+        didSet {
+            for (cam, now) in nowByCamera { now.set(activity[cam]) }
+            let moving = Set(activity.filter { !$0.value.tracking.isEmpty }.keys)
+            if moving != movingCameras { movingCameras = moving }
+        }
+    }
+    /// Cameras with a moving object right now.
+    private(set) var movingCameras: Set<String> = []
+    @ObservationIgnored private var nowByCamera: [String: CameraNow] = [:]
+
+    func now(_ cam: String) -> CameraNow {
+        if let now = nowByCamera[cam] { return now }
+        let now = CameraNow()
+        now.set(activity[cam])
+        nowByCamera[cam] = now
+        return now
+    }
     /// Cameras switched on or off at runtime, as Frigate reports over its websocket (or as just
     /// asked); the config's `enabled` until then.
     var cameraEnabled: [String: Bool] = [:]
@@ -551,8 +586,8 @@ final class ServerConnection: Identifiable {
                 next[cam] = CameraActivity(motion: info["motion"] as? Bool ?? false, tracking: moving,
                                            objects: objects.compactMap(LiveObject.init))
             }
-            activity = next
-            feedLive = true
+            if activity != next { activity = next }
+            if !feedLive { feedLive = true }
         } else if topic == "events", let payload = (msg["payload"] as? String)?.data(using: .utf8),
                   let event = try? JSONSerialization.jsonObject(with: payload) as? [String: Any] {
             applyTrackedObjectEvent(event)
@@ -579,7 +614,8 @@ final class ServerConnection: Identifiable {
         } else if topic.hasSuffix("/motion"), let state = msg["payload"] as? String {
             let cam = String(topic.dropLast("/motion".count))
             guard !cam.contains("/") else { return }
-            activity[cam, default: CameraActivity()].motion = state == "ON"
+            let on = state == "ON"
+            if activity[cam]?.motion ?? false != on { activity[cam, default: CameraActivity()].motion = on }
         }
     }
 
@@ -631,7 +667,7 @@ final class ServerConnection: Identifiable {
                 return
             }
         }
-        status = .online
+        if status != .online { status = .online }
         lastSeen = Date()
         startActivityFeed()
         if let s {
@@ -647,12 +683,12 @@ final class ServerConnection: Identifiable {
             for e in active where map[e.camera]?.contains(e.label) != true {
                 map[e.camera, default: []].append(e.label)
             }
-            polledObjects = map
+            if polledObjects != map { polledObjects = map }
         }
         if let recent {
             var map: [String: Date] = [:]
             for r in recent where (map[r.camera] ?? .distantPast) < r.start { map[r.camera] = r.start }
-            lastActivity = map
+            if lastActivity != map { lastActivity = map }
         }
     }
 }

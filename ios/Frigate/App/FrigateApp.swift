@@ -110,7 +110,7 @@ private struct ScrollUpReturnsTabBar: ViewModifier {
     private static let flick: CGFloat = 200
     /// The same over the whole drag, for a finger that stops before it lifts. Slower is reading
     /// back a few rows.
-    private static let drag: CGFloat = 250
+    private static let drag: CGFloat = 100
 
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {

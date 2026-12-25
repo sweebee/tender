@@ -251,7 +251,7 @@ struct LiveView: View {
     private var movingNow: Set<String> {
         var keys = Set<String>()
         for conn in model.scopedConnections {
-            for (cam, act) in conn.activity where !act.tracking.isEmpty { keys.insert("\(conn.server.id)|\(cam)") }
+            for cam in conn.movingCameras { keys.insert("\(conn.server.id)|\(cam)") }
         }
         return keys
     }
@@ -500,10 +500,10 @@ struct CameraTile: View {
     var body: some View {
         let on = conn.isCameraEnabled(camera)
         let online = on && conn.isCameraOnline(camera.name)
-        let objects = on ? conn.activeObjects[camera.name] ?? [] : []
-        let activity = online ? conn.activity[camera.name] : nil
-        let tracking = !(activity?.tracking.isEmpty ?? true)
-        let active = activity?.motion == true || tracking
+        let objects = on ? conn.activeObjects(camera.name) : []
+        let motion = online && conn.now(camera.name).motion
+        let tracking = online && conn.now(camera.name).tracking
+        let active = motion || tracking
         // Detection or recording switched off: orange, a warning rather than a fault.
         let detectOff = online && !conn.isDetectEnabled(camera)
         let recordOff = online && conn.isRecordSwitchedOff(camera)
@@ -562,7 +562,7 @@ struct CameraTile: View {
                 }
             }
             .overlay(alignment: .topTrailing) {
-                if model.liveLabels && activity?.motion == true { MotionDot().padding(8) }
+                if model.liveLabels && motion { MotionDot().padding(8) }
             }
             .overlay(alignment: .bottomLeading) {
                 // Sound on for this tile (its menu): shown whenever it is, so a sound is never a mystery.
@@ -636,7 +636,7 @@ struct CameraTile: View {
 
     private func meta(online: Bool) -> String {
         if !online { return L("Offline") }
-        if !(conn.activeObjects[camera.name] ?? []).isEmpty { return L("Now") }
+        if !conn.activeObjects(camera.name).isEmpty { return L("Now") }
         if let last = conn.lastActivity[camera.name] { return FrigateFormat.relative(last) }
         return ""
     }
