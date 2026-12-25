@@ -98,6 +98,7 @@ struct ExploreView: View {
                 // In a task of its own: the refresh's task is cancelled when the view redraws
                 // (loading starts), which cancelled the requests and kept the old results.
                 .refreshable { await Task { await reload() }.value }
+                .tabBarReturnsOnQuickScrollUp()
                 .scrollDismissesKeyboard(.immediately)
             }
             .screenBackground()
