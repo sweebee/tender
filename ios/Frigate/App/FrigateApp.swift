@@ -61,8 +61,8 @@ struct FrigateApp: App {
     }
 }
 
-/// Brings the shrunken tab bar back while something scrolls up. The system does that only at the
-/// top of a scroll view, which the timeline never reaches.
+/// Brings the shrunken tab bar back from a scroll. The system does that only at the top of a
+/// scroll view, which the timeline never reaches: a quick scroll up asks for it anywhere.
 @MainActor @Observable
 final class TabBarReturn {
     static let shared = TabBarReturn()
@@ -71,9 +71,77 @@ final class TabBarReturn {
     func set(_ up: Bool) { if scrollingUp != up { scrollingUp = up } }
 }
 
+extension View {
+    /// On a scroll view under the tab bar: a quick scroll up brings the shrunken tab bar back,
+    /// a slow one leaves it small, scrolling down shrinks it again.
+    func tabBarReturnsOnQuickScrollUp() -> some View { modifier(QuickScrollUpReturnsTabBar()) }
+}
+
+private struct QuickScrollUpReturnsTabBar: ViewModifier {
+    @State private var tracker = ScrollSpeedTracker()
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content
+                .onScrollGeometryChange(for: ScrollSpeedTracker.Sample.self, of: {
+                    ScrollSpeedTracker.Sample(
+                        y: $0.contentOffset.y + $0.contentInsets.top,
+                        end: $0.contentSize.height + $0.contentInsets.top + $0.contentInsets.bottom - $0.containerSize.height)
+                }) { _, sample in
+                    tracker.moved(sample)
+                }
+                .onScrollPhaseChange { _, phase in
+                    // Not a scroll set from code, such as a jump to an item.
+                    tracker.byFinger = phase == .interacting || phase == .decelerating
+                    // Back to the system's own behaviour; the bar stays as it is until the next scroll.
+                    if phase == .idle { TabBarReturn.shared.set(false) }
+                }
+                .onDisappear { TabBarReturn.shared.set(false) }
+        } else {
+            content
+        }
+    }
+}
+
+/// Follows a scroll view's offset to tell a quick scroll up from a slow one.
+@MainActor
+final class ScrollSpeedTracker {
+    struct Sample: Equatable {
+        /// Points scrolled down from the top.
+        var y: CGFloat
+        /// The offset at the bottom of the content.
+        var end: CGFloat
+    }
+
+    var byFinger = false { didSet { if !byFinger { anchor = nil } } }
+    private var anchor: (y: CGFloat, time: TimeInterval)?
+
+    /// Points per second up before the bar returns: a flick, not a finger reading back a few rows.
+    private static let quick: CGFloat = 900
+    /// The speed is taken over at least this long; single frames are too uneven.
+    private static let window: TimeInterval = 0.05
+    /// Points down before the bar may shrink again, so a shaky finger does not.
+    private static let downDistance: CGFloat = 12
+
+    func moved(_ sample: Sample) {
+        // The bounce at either end is not the finger's speed; at the top the system shows the bar.
+        guard byFinger, sample.y > 0, sample.y < sample.end else { anchor = nil; return }
+        let now = ProcessInfo.processInfo.systemUptime
+        guard let from = anchor else { anchor = (sample.y, now); return }
+        let moved = sample.y - from.y
+        if moved >= Self.downDistance {
+            TabBarReturn.shared.set(false)
+            anchor = (sample.y, now)
+        } else if now - from.time >= Self.window {
+            if moved / (now - from.time) <= -Self.quick { TabBarReturn.shared.set(true) }
+            anchor = (sample.y, now)
+        }
+    }
+}
+
 /// iOS 26 and later: the tab bar shrinks to the open tab's icon while scrolling down, and comes
-/// back at the top of the list or on a tap (on the timeline: on scrolling up), so a list of cameras
-/// or events has more of the screen.
+/// back at the top of the list, on a quick scroll up or on a tap, so a list of cameras or events
+/// has more of the screen.
 private struct MinimizingTabBar: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
