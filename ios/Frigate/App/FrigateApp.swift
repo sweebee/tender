@@ -67,16 +67,10 @@ struct FrigateApp: App {
 @MainActor
 final class TabBarReturn {
     static let shared = TabBarReturn()
-    /// The bar may have shrunk since it last came back. Asking for a full bar again costs a frame.
-    private var mayBeSmall = true
     private weak var controller: UITabBarController?
 
-    /// The content went down, or another screen came up: the system may have shrunk the bar.
-    func mayHaveShrunk() { mayBeSmall = true }
-
     func show() {
-        guard #available(iOS 26.0, *), mayBeSmall, let bar = tabBarController() else { return }
-        mayBeSmall = false
+        guard #available(iOS 26.0, *), let bar = tabBarController() else { return }
         bar.tabBarMinimizeBehavior = .never
         // Straight back to the system's own behaviour, so the next scroll down shrinks the bar.
         // The bar stays full until then.
@@ -100,79 +94,41 @@ final class TabBarReturn {
 extension View {
     /// On a scroll view under the tab bar: a scroll up brings the shrunken tab bar back,
     /// a slow one leaves it small, scrolling down shrinks it again.
-    func tabBarReturnsOnQuickScrollUp() -> some View { modifier(QuickScrollUpReturnsTabBar()) }
+    func tabBarReturnsOnScrollUp() -> some View { modifier(ScrollUpReturnsTabBar()) }
 }
 
-private struct QuickScrollUpReturnsTabBar: ViewModifier {
-    @State private var tracker = ScrollSpeedTracker()
+/// Looks only when the finger lands and lifts, so the scroll itself costs nothing. Not while it
+/// moves: the system decides once per touch whether to shrink the bar, so a bar that came back in
+/// mid-drag stayed when the finger turned down.
+private struct ScrollUpReturnsTabBar: ViewModifier {
+    /// Where the finger took hold, and when.
+    @State private var grip = Grip()
+
+    private final class Grip { var y: CGFloat = 0; var time: TimeInterval = 0 }
+
+    /// Points per second up at which the finger lifts: a flick or a scroll that goes on.
+    private static let flick: CGFloat = 200
+    /// The same over the whole drag, for a finger that stops before it lifts. Slower is reading
+    /// back a few rows.
+    private static let drag: CGFloat = 250
 
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
-            content
-                .onScrollGeometryChange(for: ScrollSpeedTracker.Sample.self, of: {
-                    ScrollSpeedTracker.Sample(
-                        y: $0.contentOffset.y + $0.contentInsets.top,
-                        end: $0.contentSize.height + $0.contentInsets.top + $0.contentInsets.bottom - $0.containerSize.height)
-                }) { _, sample in
-                    tracker.moved(sample)
+            content.onScrollPhaseChange { old, phase, context in
+                let y = context.geometry.contentOffset.y, now = ProcessInfo.processInfo.systemUptime
+                if phase == .interacting {
+                    grip.y = y
+                    grip.time = now
+                } else if old == .interacting {
+                    // The velocity comes in points per millisecond.
+                    let lift = (context.velocity?.dy ?? 0) * 1000
+                    let up = (grip.y - y) / max(now - grip.time, 0.05)
+                    if lift <= -Self.flick || (up >= Self.drag && lift < Self.flick) { TabBarReturn.shared.show() }
                 }
-                .onScrollPhaseChange { _, phase in
-                    // Not a scroll set from code, such as a jump to an item.
-                    tracker.dragging = phase == .interacting
-                }
-                .onDisappear { TabBarReturn.shared.mayHaveShrunk() }
+            }
         } else {
             content
         }
-    }
-}
-
-/// Follows a scroll view's offset to tell a quick scroll up from a slow one.
-@MainActor
-final class ScrollSpeedTracker {
-    struct Sample: Equatable {
-        /// Points scrolled down from the top.
-        var y: CGFloat
-        /// The offset at the bottom of the content.
-        var end: CGFloat
-    }
-
-    /// The bar comes back when the finger lifts, not under it: the system decides once per touch
-    /// whether to shrink it, so a bar that came back in mid-drag stayed when the finger turned down.
-    var dragging = false {
-        didSet {
-            guard !dragging else { return }
-            if wentUp { TabBarReturn.shared.show() }
-            wentUp = false
-            anchor = nil
-        }
-    }
-    /// This drag went up at an ordinary speed and has not turned down since.
-    private var wentUp = false
-    private var anchor: (y: CGFloat, time: TimeInterval)?
-
-    /// Points per second up before the bar returns: an ordinary scroll up, not a finger reading
-    /// back a few rows.
-    private static let quick: CGFloat = 350
-    /// The speed is taken over at least this long; single frames are too uneven.
-    private static let window: TimeInterval = 0.08
-    /// Points down in that time that count as turning, so a finger lifting does not.
-    private static let turned: CGFloat = 4
-
-    func moved(_ sample: Sample) {
-        // The bounce at either end is not the finger's speed; at the top the system shows the bar.
-        guard dragging, sample.y > 0, sample.y < sample.end else { anchor = nil; return }
-        let now = ProcessInfo.processInfo.systemUptime
-        guard let from = anchor else { anchor = (sample.y, now); return }
-        guard now - from.time >= Self.window else { return }
-        let moved = sample.y - from.y
-        if moved > 0 { TabBarReturn.shared.mayHaveShrunk() }
-        if moved > Self.turned {
-            wentUp = false
-        } else if moved / (now - from.time) <= -Self.quick {
-            wentUp = true
-        }
-        anchor = (sample.y, now)
     }
 }
 
