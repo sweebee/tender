@@ -62,7 +62,7 @@ struct FrigateApp: App {
 }
 
 /// Brings the shrunken tab bar back from a scroll. The system does that only at the top of a
-/// scroll view: a list asks for it on a quick scroll up, the timeline (which has no top) on any.
+/// scroll view, which the timeline never reaches: a quick scroll up asks for it anywhere.
 @MainActor @Observable
 final class TabBarReturn {
     static let shared = TabBarReturn()
@@ -105,7 +105,7 @@ private struct QuickScrollUpReturnsTabBar: ViewModifier {
 
 /// Follows a scroll view's offset to tell a quick scroll up from a slow one.
 @MainActor
-private final class ScrollSpeedTracker {
+final class ScrollSpeedTracker {
     struct Sample: Equatable {
         /// Points scrolled down from the top.
         var y: CGFloat
@@ -140,8 +140,8 @@ private final class ScrollSpeedTracker {
 }
 
 /// iOS 26 and later: the tab bar shrinks to the open tab's icon while scrolling down, and comes
-/// back at the top of the list, on a quick scroll up or on a tap (on the timeline: on any scroll
-/// up), so a list of cameras or events has more of the screen.
+/// back at the top of the list, on a quick scroll up or on a tap, so a list of cameras or events
+/// has more of the screen.
 private struct MinimizingTabBar: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
