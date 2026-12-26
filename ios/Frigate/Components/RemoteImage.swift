@@ -26,22 +26,36 @@ struct RemoteImage: View {
     @State private var failed = false
 
     var body: some View {
-        ZStack {
-            Theme.placeholder
-            if let image = image ?? placeholder.flatMap(ImageCache.shared.image(for:)) {
-                Image(uiImage: image)
-                    .resizable()
-                    .aspectRatio(contentMode: contentMode)
-                    .transition(.opacity)
-            }
-            if image == nil && failed {
-                Image(systemName: "photo").foregroundStyle(Theme.textSecondary.opacity(0.5))
+        Group {
+            if contentMode == .fill {
+                // In an overlay: the view keeps the size it is given. A tall picture that fills a square
+                // used to make it taller, and its cut-off part took the taps of what lies above and
+                // below (clipping hides a view, but does not stop its taps).
+                Theme.placeholder.overlay { picture.allowsHitTesting(false) }
+            } else {
+                ZStack {
+                    Theme.placeholder
+                    picture
+                }
             }
         }
         .clipped()
         // Also when the interval changes: a tile loaded while its camera was offline (no refresh)
         // otherwise never started refreshing once the camera came online, and stayed blank.
         .task(id: LoadKey(url: url, refresh: refresh, paused: paused)) { await load() }
+    }
+
+    @ViewBuilder
+    private var picture: some View {
+        if let image = image ?? placeholder.flatMap(ImageCache.shared.image(for:)) {
+            Image(uiImage: image)
+                .resizable()
+                .aspectRatio(contentMode: contentMode)
+                .transition(.opacity)
+        }
+        if image == nil && failed {
+            Image(systemName: "photo").foregroundStyle(Theme.textSecondary.opacity(0.5))
+        }
     }
 
     private struct LoadKey: Hashable {
