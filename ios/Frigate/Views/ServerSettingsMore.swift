@@ -1291,7 +1291,7 @@ struct AddUserSheet: View {
                 Button("Cancel") { closePresented(dismiss) }
                     .keyboardShortcut(.cancelAction)
                     .buttonStyle(PromptButtonStyle(primary: false))
-                Button("Add", action: onAdd)
+                Button("Add") { onAdd(); closePresented(dismiss) }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(PromptButtonStyle(primary: true))
                     .disabled(!ready)

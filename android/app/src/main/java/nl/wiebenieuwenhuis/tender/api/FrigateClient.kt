@@ -80,7 +80,11 @@ class FrigateClient(val baseUrl: HttpUrl, private val base: OkHttpClient? = null
     // MARK: Raw requests
 
     suspend fun data(path: String, query: Map<String, String?> = emptyMap(), timeoutSeconds: Long? = null): ByteArray {
-        val req = Request.Builder().url(url(path, query)).header("Cache-Control", "no-cache").build()
+        val req = Request.Builder().url(url(path, query)).header("Cache-Control", "no-cache")
+            // Frigate's nginx keeps API answers for 5 seconds, so a list read right after a change still
+            // showed the old one. Its web UI skips that cache with this header, on every request.
+            .header("X-CACHE-BYPASS", "1")
+            .build()
         return perform(req, timeoutSeconds)
     }
 

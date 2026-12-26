@@ -73,6 +73,9 @@ final class FrigateClient: @unchecked Sendable {
     func data(_ path: String, query: [String: String?] = [:], timeout: TimeInterval? = nil) async throws -> Data {
         var req = URLRequest(url: url(path, query: query))
         if let timeout { req.timeoutInterval = timeout }
+        // Frigate's nginx keeps API answers for 5 seconds, so a list read right after a change still
+        // showed the old one. Its web UI skips that cache with this header, on every request.
+        req.setValue("1", forHTTPHeaderField: "X-CACHE-BYPASS")
         return try await perform(req)
     }
 
