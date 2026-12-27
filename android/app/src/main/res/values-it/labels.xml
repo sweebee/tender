@@ -10,4 +10,15 @@
     <string name="label_air_horn">tromba pneumatica</string>
     <string name="label_aircraft">velivolo</string>
     <string name="label_aircraft_engine">motore aeronautico</string>
+    <string name="label_airplane">aereo</string>
+    <string name="label_alarm">allarme</string>
+    <string name="label_alarm_clock">sveglia</string>
+    <string name="label_amazon">Amazon</string>
+    <string name="label_ambient_music">musica ambientale</string>
+    <string name="label_ambulance">ambulanza</string>
+    <string name="label_an_post">An Post</string>
+    <string name="label_angry_music">musica aggressiva</string>
+    <string name="label_animal">animale</string>
+    <string name="label_applause">applausi</string>
+    <string name="label_apple">mela</string>
 </resources>
