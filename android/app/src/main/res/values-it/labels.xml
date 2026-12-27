@@ -33,4 +33,7 @@
     <string name="label_banana">banane</string>
     <string name="label_bang">botto</string>
     <string name="label_banjo">banjo</string>
+    <string name="label_bark">abbaio</string>
+    <string name="label_baseball_bat">mazza da baseball</string>
+    <string name="label_baseball_glove">guanto da baseball</string>
 </resources>
