@@ -54,4 +54,6 @@
     <string name="label_biting">morso</string>
     <string name="label_bleat">belato</string>
     <string name="label_blender">frullatore</string>
+    <string name="label_bluegrass">bluegrass</string>
+    <string name="label_blues">blues</string>
 </resources>
