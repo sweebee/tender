@@ -36,4 +36,5 @@
     <string name="label_bark">abbaio</string>
     <string name="label_baseball_bat">mazza da baseball</string>
     <string name="label_baseball_glove">guanto da baseball</string>
+    <string name="label_basketball_bounce">rimbalzo di basket</string>
 </resources>
