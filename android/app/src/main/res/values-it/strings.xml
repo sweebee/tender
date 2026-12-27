@@ -38,4 +38,37 @@
     <string name="certificate_invalid">Questo file non contiene un certificato con la relativa chiave privata.</string>
     <string name="certificate_unreadable">Impossibile leggere il file.</string>
     <string name="remove_client_certificate_file_message">Il certificato viene rimosso al salvataggio. Il file da cui è stato aggiunto rimane nella sua posizione.</string>
+    <string name="no_recordings_in_span">Nessuna registrazione in questo intervallo</string>
+    <string name="problem_disk_small">Il disco è troppo piccolo per conservare le registrazioni per la durata impostata</string>
+    <string name="problem_detector_very_slow">Il rilevatore %1$s è molto lento (%2$d ms)</string>
+    <string name="problem_detector_slow">Il rilevatore %1$s è lento (%2$d ms)</string>
+    <string name="problem_camera_offline">%1$s è disconnesso</string>
+    <string name="problem_camera_skips">%1$s perde il %2$d%% dei rilevamenti</string>
+    <string name="connecting">Connessione in corso…</string>
+    <string name="offline_last_seen">Disconnesso · ultima attività: %1$s</string>
+    <string name="offline">Disconnesso</string>
+    <plurals name="n_cameras">
+        <item quantity="one">%1$d telecamera</item>
+        <item quantity="many">%1$d telecamere</item>
+        <item quantity="other">%1$d telecamere</item>
+    </plurals>
+    <string name="remote">Remoto</string>
+    <string name="local">Locale</string>
+    <string name="not_reachable">Non raggiungibile</string>
+    <string name="all_servers">Tutti i server</string>
+    <string name="filter_servers">Server</string>
+    <string name="server">Server</string>
+    <string name="back">Indietro</string>
+    <string name="try_again">Riprova</string>
+    <string name="cancel">Annulla</string>
+    <string name="ok">OK</string>
+    <string name="done">Fatto</string>
+    <string name="save">Salva</string>
+    <string name="delete">Elimina</string>
+    <string name="remove">Rimuovi</string>
+    <string name="edit">Modifica</string>
+    <string name="rename">Rinomina</string>
+    <string name="close">Chiudi</string>
+    <string name="add">Aggiungi</string>
+    <string name="not_saved">Non salvato</string>
 </resources>
