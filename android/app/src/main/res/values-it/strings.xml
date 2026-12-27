@@ -76,4 +76,6 @@
     <string name="tab_live">Diretta</string>
     <string name="tab_review">Revisione</string>
     <string name="tab_explore">Esplora</string>
+    <string name="tab_more">Altro</string>
+    <string name="exports">Esportazioni</string>
 </resources>
