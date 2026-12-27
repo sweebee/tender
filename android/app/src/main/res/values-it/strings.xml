@@ -80,4 +80,16 @@
     <string name="exports">Esportazioni</string>
     <string name="classification">Classificazione</string>
     <string name="face_library">Raccolta volti</string>
+    <string name="chat">Chat</string>
+    <string name="settings">Impostazioni</string>
+    <string name="exports_subtitle">Video conservati in Frigate</string>
+    <string name="classification_subtitle">Insegna a Frigate cosa sta vedendo</string>
+    <string name="face_library_subtitle">Riconosci le persone rilevate da Frigate</string>
+    <string name="chat_subtitle">Chiedi a Frigate informazioni sulle tue telecamere</string>
+    <string name="settings_subtitle">Server e visualizzazione in diretta</string>
+    <plurals name="n_clips">
+        <item quantity="one">1 video</item>
+        <item quantity="many">%1$d video</item>
+        <item quantity="other">%1$d video</item>
+    </plurals>
 </resources>
