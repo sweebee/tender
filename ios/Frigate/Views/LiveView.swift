@@ -63,6 +63,7 @@ struct LiveView: View {
                 .padding(.bottom, 24)
             }
             .refreshable { await Task { await model.refreshAll(reloadConfig: true) }.value }
+            .tabBarReturnsOnFlickUp()
             .keepsScreenOn()
             .screenBackground()
             .toolbar(.hidden, for: .navigationBar)

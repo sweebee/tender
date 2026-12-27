@@ -1472,6 +1472,7 @@ struct TimelineScrollSurface: View {
             default: break
             }
         }
+        .tabBarReturnsOnFlickUp()
         .accessibilityHidden(true)
     }
 }
