@@ -37,4 +37,11 @@
     <string name="label_baseball_bat">mazza da baseball</string>
     <string name="label_baseball_glove">guanto da baseball</string>
     <string name="label_basketball_bounce">rimbalzo di basket</string>
+    <string name="label_bass_drum">grancassa</string>
+    <string name="label_bass_guitar">basso elettrico</string>
+    <string name="label_bathtub">vasca da bagno</string>
+    <string name="label_bbq_grill">griglia per barbecue</string>
+    <string name="label_bear">orso</string>
+    <string name="label_beatboxing">beatboxing</string>
+    <string name="label_bed">letto</string>
 </resources>
