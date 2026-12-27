@@ -21,4 +21,16 @@
     <string name="label_animal">animale</string>
     <string name="label_applause">applausi</string>
     <string name="label_apple">mela</string>
+    <string name="label_arrow">freccia</string>
+    <string name="label_artillery_fire">fuoco di artiglieria</string>
+    <string name="label_babbling">balbettio</string>
+    <string name="label_baby">neonato</string>
+    <string name="label_baby_crying">pianto di neonato</string>
+    <string name="label_baby_stroller">passeggino</string>
+    <string name="label_background_music">musica di sottofondo</string>
+    <string name="label_backpack">zaino</string>
+    <string name="label_bagpipes">cornamusa</string>
+    <string name="label_banana">banane</string>
+    <string name="label_bang">botto</string>
+    <string name="label_banjo">banjo</string>
 </resources>
