@@ -56,4 +56,8 @@
     <string name="label_blender">frullatore</string>
     <string name="label_bluegrass">bluegrass</string>
     <string name="label_blues">blues</string>
+    <string name="label_boat">barca</string>
+    <string name="label_boiling">ebollizione</string>
+    <string name="label_boing">boing</string>
+    <string name="label_book">libro</string>
 </resources>
