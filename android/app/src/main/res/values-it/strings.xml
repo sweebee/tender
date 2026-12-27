@@ -1,3 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">Tender</string>
+    <string name="more_than_hour">&gt; 1 h</string>
+    <string name="today">Oggi</string>
 </resources>
