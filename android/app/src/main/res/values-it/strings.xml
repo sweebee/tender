@@ -74,6 +74,6 @@
     <string name="show_password">Mostra password</string>
     <string name="hide_password">Nascondi password</string>
     <string name="tab_live">Diretta</string>
-    <string name="tab_review">Revisiona</string>
+    <string name="tab_review">Revisione</string>
     <string name="tab_explore">Esplora</string>
 </resources>
