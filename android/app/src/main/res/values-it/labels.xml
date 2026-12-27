@@ -2,4 +2,12 @@
 <resources>
     <string name="label_a_capella">a cappella</string>
     <string name="label_accelerating">accelerazione</string>
+    <string name="label_accordion">fisarmonica</string>
+    <string name="label_acoustic_guitar">chitarra acustica</string>
+    <string name="label_afrobeat">afrobeat</string>
+    <string name="label_air_brake">freno pneumatico</string>
+    <string name="label_air_conditioning">aria condizionata</string>
+    <string name="label_air_horn">tromba pneumatica</string>
+    <string name="label_aircraft">velivolo</string>
+    <string name="label_aircraft_engine">motore aeronautico</string>
 </resources>
