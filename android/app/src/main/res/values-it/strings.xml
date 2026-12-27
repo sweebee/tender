@@ -13,4 +13,23 @@
         <item quantity="other">%1$d giorni fa</item>
     </plurals>
     <string name="error_invalid_url">L\'indirizzo del server non è un URL valido.</string>
+    <string name="error_http">Il server ha restituito %1$d%2$s.</string>
+    <string name="error_unauthorized">Accesso non riuscito. Controlla nome utente e password.</string>
+    <string name="error_not_frigate">Questo indirizzo non ha risposto come un server Frigate.</string>
+    <string name="error_proxy_refused">Il proxy davanti a Frigate ha rifiutato la connessione. Se viene richiesto un certificato client, aggiungine uno.</string>
+    <string name="client_certificate">Certificato client</string>
+    <string name="client_certificate_subtitle">Per i proxy che ne richiedono uno</string>
+    <string name="headers">Intestazioni</string>
+    <string name="headers_subtitle">Per proxy o tunnel che le richiedono</string>
+    <string name="headers_sent">Inviate con ogni richiesta verso questo server</string>
+    <string name="header_name">Nome intestazione</string>
+    <string name="header_value">Valore</string>
+    <string name="remove_header">Rimuovi intestazione</string>
+    <string name="headers_need_name">Ogni intestazione deve avere un nome.</string>
+    <string name="headers_invalid_name">\"%1$s\" non può essere utilizzato come nome intestazione.</string>
+    <string name="headers_invalid_value">Il valore dell\'intestazione non può contenere interruzioni di riga.</string>
+    <string name="remove_client_certificate">Rimuovere il certificato client?</string>
+    <string name="remove_client_certificate_message">Verrà rimosso al momento del salvataggio. Il certificato rimane installato su questo dispositivo.</string>
+    <string name="client_certificate_from_file">Da un file</string>
+    <string name="client_certificate_installed">Installato su questo dispositivo</string>
 </resources>
