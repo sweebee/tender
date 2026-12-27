@@ -37,4 +37,5 @@
     <string name="certificate_wrong_password">Password errata per questo certificato.</string>
     <string name="certificate_invalid">Questo file non contiene un certificato con la relativa chiave privata.</string>
     <string name="certificate_unreadable">Impossibile leggere il file.</string>
+    <string name="remove_client_certificate_file_message">Il certificato viene rimosso al salvataggio. Il file da cui è stato aggiunto rimane nella sua posizione.</string>
 </resources>
