@@ -71,4 +71,5 @@
     <string name="close">Chiudi</string>
     <string name="add">Aggiungi</string>
     <string name="not_saved">Non salvato</string>
+    <string name="show_password">Mostra la password</string>
 </resources>
