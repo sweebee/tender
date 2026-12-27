@@ -52,4 +52,6 @@
     <string name="label_bicycle_bell">campanello da bicicletta</string>
     <string name="label_bird">uccello</string>
     <string name="label_biting">morso</string>
+    <string name="label_bleat">belato</string>
+    <string name="label_blender">frullatore</string>
 </resources>
