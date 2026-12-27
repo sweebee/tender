@@ -78,4 +78,6 @@
     <string name="tab_explore">Esplora</string>
     <string name="tab_more">Altro</string>
     <string name="exports">Esportazioni</string>
+    <string name="classification">Classificazione</string>
+    <string name="face_library">Raccolta volti</string>
 </resources>
