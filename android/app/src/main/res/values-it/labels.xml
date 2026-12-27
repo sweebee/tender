@@ -44,4 +44,12 @@
     <string name="label_bear">orso</string>
     <string name="label_beatboxing">beatboxing</string>
     <string name="label_bed">letto</string>
+    <string name="label_beep">segnale acustico</string>
+    <string name="label_bell">campana</string>
+    <string name="label_bellow">ruggito</string>
+    <string name="label_bench">panchina</string>
+    <string name="label_bicycle">bicicletta</string>
+    <string name="label_bicycle_bell">campanello da bicicletta</string>
+    <string name="label_bird">uccello</string>
+    <string name="label_biting">morso</string>
 </resources>
