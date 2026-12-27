@@ -1,3 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="chat_new">Nuova chat</string>
+    <string name="chat_unavailable">Chat non disponibile</string>
+    <string name="chat_unavailable_message">Configura un fornitore di IA generativa (GenAI) con il ruolo di chat in Frigate per porre domande sulle tue telecamere.</string>
+    <string name="chat_ask">Chiedi</string>
+    <string name="chat_asking">Interrogazione in corso: %1$s (server abilitato alla chat).</string>
+    <string name="chat_intro_title">Chiedi informazioni sulle tue telecamere</string>
 </resources>
