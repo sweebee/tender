@@ -36,7 +36,9 @@ final class LivePlayerState {
     /// Bumped to force a reload.
     var reloadToken = 0
     /// While true no stream runs (screen hidden or app in the background).
-    var suspended = false
+    var suspended = false {
+        didSet { if suspended { playing = false } }
+    }
     /// Two-way talk: WebRTC with the microphone sent to the camera's speaker.
     var talking = false
     /// Set when the microphone could not be used.
@@ -132,7 +134,7 @@ struct LivePlayerView: View {
     private var stream: String { state.stream.isEmpty ? camera : state.stream }
     /// Native for MSE; talking needs WebRTC, and WebRTC or MJPEG picked by hand use the web.
     private var useNative: Bool {
-        !state.suspended && !state.talking && !state.nativeFailed && !MSEFallback.failed(client, stream)
+        !state.talking && !state.nativeFailed && !MSEFallback.failed(client, stream)
             && (state.preferred == .auto || state.preferred == .mse)
     }
 
@@ -148,7 +150,12 @@ struct LivePlayerView: View {
     @ViewBuilder
     private var livePlayer: some View {
         Group {
-            if useNative {
+            if state.suspended {
+                // Nothing to play. No empty web player either: a web view that enters the window
+                // can hold up the whole app for a quarter of a second, which stopped the overview
+                // in mid-scroll as its live tiles came back on screen.
+                Color.black
+            } else if useNative {
                 NativeLivePlayer(client: client, stream: stream, state: state, fill: fill, pip: pip) { _, codec in
                     if codec { MSEFallback.record(client, stream) }
                     state.nativeFailed = true

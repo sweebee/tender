@@ -14,17 +14,20 @@ import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.viewinterop.AndroidView
 import nl.wiebenieuwenhuis.tender.R
 import nl.wiebenieuwenhuis.tender.TenderApplication
@@ -141,7 +144,13 @@ fun LivePlayerView(client: FrigateClient, camera: String, state: LivePlayerState
     val stream = state.stream.ifEmpty { camera }
     // A new stream, a retry or coming back on screen gets another native attempt.
     LaunchedEffect(stream, state.reloadToken, state.suspended) { if (!state.suspended) state.nativeFailed = false }
-    val native = !state.suspended && !state.talking && !state.nativeFailed && !MseFallback.failed(client, stream) &&
+    if (state.suspended) {
+        // Nothing to play, and no empty web player for it either.
+        LaunchedEffect(state) { state.playing = false }
+        Box(modifier.background(Color.Black))
+        return
+    }
+    val native = !state.talking && !state.nativeFailed && !MseFallback.failed(client, stream) &&
         (state.preferred == LiveMode.Auto || state.preferred == LiveMode.Mse)
     if (native) {
         key(stream, state.reloadToken) {
