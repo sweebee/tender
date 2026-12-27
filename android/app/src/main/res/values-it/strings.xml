@@ -71,5 +71,9 @@
     <string name="close">Chiudi</string>
     <string name="add">Aggiungi</string>
     <string name="not_saved">Non salvato</string>
-    <string name="show_password">Mostra la password</string>
+    <string name="show_password">Mostra password</string>
+    <string name="hide_password">Nascondi password</string>
+    <string name="tab_live">Diretta</string>
+    <string name="tab_review">Revisiona</string>
+    <string name="tab_explore">Esplora</string>
 </resources>
