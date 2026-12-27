@@ -268,6 +268,7 @@ object AppModel {
         if (server.webLogin == true) nl.wiebenieuwenhuis.tender.api.ProxyLogin.signOut(server)
         connections[server.id]?.stopActivityFeed()
         servers.removeAll { it.id == server.id }
+        nl.wiebenieuwenhuis.tender.api.FrigateLogin.forget(server, others = servers)
         connections.remove(server.id)
         if (scopeSelection == Scope.Server(server.id)) selectScope(Scope.All)
         saveServers()

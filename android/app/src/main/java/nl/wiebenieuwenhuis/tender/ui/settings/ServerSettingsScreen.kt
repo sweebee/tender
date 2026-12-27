@@ -145,9 +145,8 @@ fun ServerSettingsScreen(route: ServerSettingsRoute) {
         try {
             coroutineScope {
                 val cfg = async { client.rawConfig() }
-                val role = async { client.role() }
+                launch { c.loadProfile() }
                 config = cfg.await()
-                c.role = role.await()
             }
             loadError = null
         } catch (e: Exception) {
@@ -338,7 +337,7 @@ private fun StatusCard(conn: ServerConnection) {
             Row(Modifier.fillMaxWidth()) {
                 stats?.detectors?.values?.firstNotNullOfOrNull { it }?.let { StatTile(stringResource(R.string.settings_detector), "${it.roundToInt()} ms") }
                 stats?.cpuPercent?.let { StatTile("CPU", "${it.roundToInt()} %") }
-                StatTile(stringResource(R.string.settings_cameras), "${conn.config?.cameras?.size ?: 0}")
+                StatTile(stringResource(R.string.settings_cameras), "${conn.config?.cameras?.keys?.count { conn.maySee(it) } ?: 0}")
             }
         }
     }
@@ -374,7 +373,7 @@ fun updateAvailable(conn: ServerConnection, stats: FrigateStats?): String? {
 @Composable
 private fun CameraSection(conn: ServerConnection, isAdmin: Boolean) {
     val nav = LocalNav.current
-    val all = (conn.config?.cameras?.values ?: emptyList()).sortedWith(compareBy({ it.uiOrder ?: 0 }, { it.name }))
+    val all = (conn.config?.cameras?.values?.filter { conn.maySee(it.name) } ?: emptyList()).sortedWith(compareBy({ it.uiOrder ?: 0 }, { it.name }))
     val cams = all.filter { it.enabledInConfig != false }
     // Off in the config file: Frigate lists them apart, under their own heading.
     val disabled = all.filter { it.enabledInConfig == false }.sortedBy { it.displayName.lowercase() }

@@ -816,7 +816,7 @@ struct PlaybackView: View {
         let (s, e) = clampRange(start, end)
         let name = ClipExporter.exportName(camera: camera, displayName: conn?.config?.cameras[camera]?.displayName, start: s,
                                            label: currentReview?.labels.first)
-        var cams = conn?.config?.orderedCameras ?? []
+        var cams = conn?.cameras ?? []
         if !cams.contains(where: { $0.name == camera }), let own = conn?.config?.cameras[camera] { cams.insert(own, at: 0) }
         saveRequest = SaveToFrigateRequest(client: client, camera: camera, start: s, end: e, name: name, cameras: cams,
                                            isAdmin: conn?.isAdmin ?? false)

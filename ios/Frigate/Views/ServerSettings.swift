@@ -9,7 +9,6 @@ struct ServerSettingsView: View {
     let serverID: UUID
     @Environment(AppModel.self) private var model
     @State private var config: [String: Any]?
-    @State private var role: String?
     @State private var loadError: String?
     @State private var confirmRestart = false
     @State private var restarting = false
@@ -41,8 +40,7 @@ struct ServerSettingsView: View {
         let roles = ((config?["auth"] as? [String: Any])?["roles"] as? [String: Any])?.keys.filter { $0 != "admin" && $0 != "viewer" } ?? []
         return roles.isEmpty ? "" : "\(roles.count)"
     }
-    /// Without authentication Frigate treats everyone as admin.
-    private var isAdmin: Bool { role == nil || role == "admin" }
+    private var isAdmin: Bool { conn?.isAdmin ?? true }
 
     var body: some View {
         ScrollView {
@@ -244,7 +242,7 @@ struct ServerSettingsView: View {
                     statTile(L("Detector"), "\(Int(speed.rounded())) ms")
                 }
                 if let cpu = stats?.cpuPercent { statTile(L("CPU"), "\(Int(cpu.rounded())) %") }
-                statTile(L("Cameras"), "\(conn.config?.cameras.count ?? 0)")
+                statTile(L("Cameras"), "\(conn.config?.cameras.keys.filter(conn.maySee).count ?? 0)")
             }
         }
         .padding(14)
@@ -286,7 +284,7 @@ struct ServerSettingsView: View {
     // MARK: Cameras
 
     private func cameraSection(_ conn: ServerConnection) -> some View {
-        let all = (conn.config?.cameras.values.map { $0 } ?? [])
+        let all = (conn.config?.cameras.values.filter { conn.maySee($0.name) } ?? [])
             .sorted { ($0.ui?.order ?? 0, $0.name) < ($1.ui?.order ?? 0, $1.name) }
         let cams = all.filter { $0.enabledInConfig != false }
         // Off in the config file: Frigate lists them apart, under its own heading.
@@ -369,9 +367,9 @@ struct ServerSettingsView: View {
         guard let conn, let client = conn.client else { return }
         do {
             async let cfg = client.rawConfig()
-            async let r = client.role()
+            async let profile: Void = conn.loadProfile()
             config = try await cfg
-            role = await r
+            await profile
             loadError = nil
         } catch {
             loadError = error.localizedDescription

@@ -319,9 +319,6 @@ class FrigateClient(val baseUrl: HttpUrl, private val base: OkHttpClient? = null
 
     // MARK: Server settings
 
-    /** The signed-in user's role; nil when Frigate runs without authentication. */
-    suspend fun role(): String? = runCatching { json("api/profile")["role"].str() }.getOrNull()
-
     /** The signed-in user's role and, from Frigate 0.16, the cameras they may see; one request for both. */
     suspend fun profile(): ProfileInfo? = runCatching {
         val profile = json("api/profile")

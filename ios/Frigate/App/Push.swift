@@ -313,7 +313,7 @@ final class PushManager {
     static func authToken(_ server: ServerConfig) -> String? {
         urls(server).compactMap(URL.init(string:))
             .flatMap { HTTPCookieStorage.shared.cookies(for: $0) ?? [] }
-            .first { $0.name == "frigate_token" }?.value
+            .first { $0.name == FrigateLogin.cookieName }?.value
     }
 
     private func updateTokens() async {

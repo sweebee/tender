@@ -16,8 +16,6 @@ struct LiveView: View {
     /// after it goes quiet (as Birdseye does) instead of tiles jumping in and out.
     @State private var lastActive: [String: Date] = [:]
     @State private var clock = Date()
-    /// Signed-in role per server; nil (no authentication) counts as admin.
-    @State private var roles: [UUID: String] = [:]
     @State private var editingGroup: CameraGroupTarget?
     @State private var deletingGroup: CameraGroupTarget?
     /// The group being deleted on the server: its chip shows a spinner.
@@ -79,12 +77,6 @@ struct LiveView: View {
                 }
             } message: { Text("The cameras go back to Frigate's order and their automatic size, on this device only.") }
             .appDestinations()
-            // Again when a server comes online: at launch they are still connecting.
-            .task(id: model.scopedConnections.map { "\($0.id)|\($0.isOnline)" }) {
-                for conn in model.scopedConnections where conn.isOnline && roles[conn.server.id] == nil {
-                    if let client = conn.client { roles[conn.server.id] = await client.role() ?? "admin" }
-                }
-            }
             .sheet(item: $editingGroup) { target in
                 CameraGroupEditor(target: target) { newName in
                     // A renamed group stays the one shown.
@@ -213,7 +205,7 @@ struct LiveView: View {
 
     /// Servers where this user may change camera groups (admins, as in Frigate).
     private var groupAdmins: [ServerConnection] {
-        model.scopedConnections.filter { $0.isOnline && $0.config != nil && (roles[$0.server.id] ?? "") == "admin" }
+        model.scopedConnections.filter { $0.isOnline && $0.config != nil && $0.isAdmin }
     }
 
     private var groupChips: some View {

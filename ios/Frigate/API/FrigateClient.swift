@@ -41,11 +41,12 @@ final class FrigateClient: @unchecked Sendable {
     private let sendsBasic: Bool
 
     /// `certificate`: the connect screen's choice while it tests, else the saved servers'.
-    init(baseURL: URL, certificate: ClientCertificate.Choice? = nil) {
+    /// `cookies`: a store of its own for a new login (`FrigateLogin`), else the app's.
+    init(baseURL: URL, certificate: ClientCertificate.Choice? = nil, cookies: HTTPCookieStorage = .shared) {
         self.baseURL = baseURL
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 15
-        config.httpCookieStorage = .shared
+        config.httpCookieStorage = cookies
         config.httpShouldSetCookies = true
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         // Extra headers for a proxy in front of the server (`ProxyHeaders`), on every request and socket.

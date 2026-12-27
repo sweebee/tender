@@ -162,10 +162,13 @@ final class ServerConnection: Identifiable {
 
     var isOnline: Bool { status == .online }
     var cameras: [CameraConfig] {
-        let all = config?.orderedCameras ?? []
-        // Admins and viewers see every camera; any other role is limited to its own list.
-        guard let allowed = allowedCameras, let role = role, role != "admin", role != "viewer" else { return all }
-        return all.filter { allowed.contains($0.name) }
+        (config?.orderedCameras ?? []).filter { maySee($0.name) }
+    }
+    /// Admins and viewers see every camera; any other role is limited to its own list. Frigate's
+    /// config names them all, so every list of cameras goes by this.
+    func maySee(_ camera: String) -> Bool {
+        guard let allowed = allowedCameras, let role, role != "admin", role != "viewer" else { return true }
+        return allowed.contains(camera)
     }
 
     /// A camera's key in a camera filter that spans servers, "server/camera": two servers can each
@@ -450,14 +453,49 @@ final class ServerConnection: Identifiable {
         config = a.config
         configLoaded = Date()
         async let streams = try? a.client.go2rtcStreams()
-        async let profileReq = a.client.profile()
+        async let profile: Void = loadProfile()
         go2rtcStreams = await streams
-        let profile = await profileReq
-        role = profile?.role
-        allowedCameras = profile?.allowedCameras
+        await profile
         status = .online
         lastSeen = Date()
         await refresh()
+    }
+
+    /// The signed-in user's role and cameras. A request that failed keeps what was known.
+    func loadProfile() async {
+        guard let client, let profile = await client.profile(), self.client === client else { return }
+        let changed = role != nil && role != profile.role
+        if role != profile.role { role = profile.role }
+        if allowedCameras != profile.allowedCameras { allowedCameras = profile.allowedCameras }
+        if !isAdmin {
+            notices = nil
+            describesReviewsOnRequest = false
+        }
+        // The feed was opened with the old session.
+        if changed { stopActivityFeed() }
+    }
+
+    /// When the app last logged in to Frigate, per server and address: each address has its own session.
+    private static var loggedIn: [String: Date] = [:]
+    private static func loginKey(_ id: UUID, _ url: URL) -> String { "\(id)|\(url.host() ?? ""):\(url.port ?? 0)" }
+    static func noteLogin(_ id: UUID, at url: URL) { loggedIn[loginKey(id, url)] = Date() }
+
+    /// Logs in again once per launch and address, and every 12 hours in an app that stays open: until then
+    /// Frigate 0.18 and older go by the role the user had at the last login (`FrigateLogin`).
+    /// In the background: connecting does not wait for it, and a failure changes nothing.
+    private func renewLogin() async {
+        guard let client, !client.serves019, server.signsInAtFrigate, let user = server.username, !user.isEmpty,
+              let password = server.password, !password.isEmpty,
+              Date().timeIntervalSince(Self.loggedIn[Self.loginKey(serverID, client.baseURL)] ?? .distantPast) > 12 * 3600 else { return }
+        Self.noteLogin(serverID, at: client.baseURL)
+        let store = FrigateLogin.newStore()
+        let fresh = FrigateClient(baseURL: client.baseURL, cookies: store)
+        defer { fresh.session.finishTasksAndInvalidate() }
+        guard (try? await Self.authenticate(client: fresh, server: server, password: password)) != nil,
+              self.client === client else { return }
+        FrigateLogin.adopt(store, for: client.baseURL)
+        await loadProfile()
+        startActivityFeed()
     }
 
     nonisolated static func isProxyLogin(_ e: FrigateError) -> Bool {
@@ -639,6 +677,8 @@ final class ServerConnection: Identifiable {
                 config = fresh
                 configLoaded = Date()
                 if let streams = try? await client.go2rtcStreams() { go2rtcStreams = streams }
+                // Newer Frigate versions apply a changed role at once.
+                await loadProfile()
                 if isAdmin && client.serves019 { describesReviewsOnRequest = await client.describesReviewsOnRequest() }
             }
         }
@@ -670,6 +710,8 @@ final class ServerConnection: Identifiable {
         if status != .online { status = .online }
         lastSeen = Date()
         startActivityFeed()
+        // On its own: the refresh is cancelled when its view goes away.
+        Task { await renewLogin() }
         if let s {
             statsAt = Date()
             stats = s
@@ -1026,6 +1068,7 @@ final class AppModel {
             server.tintIndex = (0..<Theme.serverTints.count).first { !used.contains($0) } ?? servers.count
             servers.append(server)
         }
+        connections[server.id]?.stopActivityFeed()
         let conn = ServerConnection(server: server)
         connections[server.id] = conn
         if servers.count == 1 { scope = .server(server.id) }
@@ -1043,6 +1086,8 @@ final class AppModel {
         ProxyHeaders.remove(for: server.id)
         if server.webLogin == true { Task { await ProxyLogin.signOut(server) } }
         servers.removeAll { $0.id == server.id }
+        FrigateLogin.forget(server, others: servers)
+        connections[server.id]?.stopActivityFeed()
         connections[server.id] = nil
         if scope == .server(server.id) { scope = .all }
     }

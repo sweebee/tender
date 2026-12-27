@@ -249,10 +249,13 @@ fun ConnectScreen(route: ConnectRoute, onboarding: Boolean = false) {
             )
             // Each address that answered logs in on its own, so a remote address that does not
             // work is found now and not when away from home.
+            // A new login, not the session the app may still have there: that one can be another user's.
+            val newLogin = nl.wiebenieuwenhuis.tender.api.NewLogin()
+            val loginClient = testHttp.newBuilder().cookieJar(newLogin).build()
             suspend fun login(at: HttpUrl?): Exception? {
                 at ?: return null
                 return try {
-                    ServerConnection.authenticate(FrigateClient(at, testHttp), server, password); null
+                    ServerConnection.authenticate(FrigateClient(at, loginClient), server, password); null
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -311,6 +314,13 @@ fun ConnectScreen(route: ConnectRoute, onboarding: Boolean = false) {
             remoteBase?.let { remoteUrl = it.toString().trimEnd('/') }
             // Before saving the server, which picks up its headers.
             ProxyHeaders.save(server.id, headers)
+            // Also at an address that did not answer now: a session left there can be another user's.
+            val others = AppModel.servers.filter { it.id != server.id }
+            listOfNotNull(existing, server).forEach { nl.wiebenieuwenhuis.tender.api.FrigateLogin.forget(it, others) }
+            listOfNotNull(found.takeIf { localWorks }, remoteFound.takeIf { remoteWorks }).forEach {
+                newLogin.adopt(it)
+                ServerConnection.noteLogin(server.id, it)
+            }
             if (signIn == "page") ProxyLogin.save(server)
             else if (existing?.webLogin == true) ProxyLogin.signOut(existing)
             AppModel.save(server, password.ifEmpty { null })

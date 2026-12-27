@@ -791,9 +791,9 @@ fun CameraPlaceCard(serverId: String, camera: String) {
     Footnote(stringResource(R.string.settings_order_footer))
 }
 
-/** The server's cameras that run (not off in the config), in Frigate's UI order. */
+/** The server's cameras that run (not off in the config) and the user may see, in Frigate's UI order. */
 fun orderedCameras(serverId: String) = (AppModel.connection(serverId)?.config?.cameras?.values ?: emptyList())
-    .filter { it.enabledInConfig != false }
+    .filter { it.enabledInConfig != false && AppModel.connection(serverId)?.maySee(it.name) != false }
     .sortedWith(compareBy({ it.uiOrder ?: 0 }, { it.name }))
 
 /** A field that shows only while its toggle is on: it folds open and shut. */

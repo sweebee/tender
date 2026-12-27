@@ -28,6 +28,7 @@ import nl.wiebenieuwenhuis.tender.api.FrigateJson
 import nl.wiebenieuwenhuis.tender.api.FrigateProfile
 import nl.wiebenieuwenhuis.tender.api.FrigateStats
 import nl.wiebenieuwenhuis.tender.api.Http
+import nl.wiebenieuwenhuis.tender.api.NewLogin
 import nl.wiebenieuwenhuis.tender.api.L
 import nl.wiebenieuwenhuis.tender.api.ReviewItem
 import nl.wiebenieuwenhuis.tender.api.describesReviewsOnRequest
@@ -143,10 +144,16 @@ class ServerConnection(server: ServerConfig, private val scope: CoroutineScope) 
     val isOnline: Boolean get() = status == ConnectionStatus.Online
     val isAdmin: Boolean get() = role == null || role == "admin"
     val cameras: List<CameraConfig> get() {
-        val all = config?.orderedCameras ?: return emptyList()
+        return config?.orderedCameras?.filter { maySee(it.name) } ?: emptyList()
+    }
+
+    /**
+     * Admins and viewers see every camera; any other role is limited to its own list. Frigate's
+     * config names them all, so every list of cameras goes by this.
+     */
+    fun maySee(camera: String): Boolean {
         val allowed = allowedCameras
-        // admin and viewer see every camera; any other role is limited to its own list.
-        return if (allowed == null || role == null || role == "admin" || role == "viewer") all else all.filter { it.name in allowed }
+        return allowed == null || role == null || role == "admin" || role == "viewer" || camera in allowed
     }
 
     fun camera(name: String): CameraConfig? = config?.cameras?.get(name)
@@ -374,13 +381,52 @@ class ServerConnection(server: ServerConfig, private val scope: CoroutineScope) 
         applyConfig(a.config)
         configLoaded = System.currentTimeMillis()
         go2rtcStreams = runCatching { a.client.go2rtcStreams() }.getOrNull()
-        val profile = a.client.profile()
-        role = profile?.role
-        allowedCameras = profile?.allowedCameras
+        loadProfile()
         checkReviewDescriptions(a.client)
         status = ConnectionStatus.Online
         lastSeen = Date()
         refresh()
+    }
+
+    /** The signed-in user's role and cameras. A request that failed keeps what was known. */
+    suspend fun loadProfile() {
+        val c = client ?: return
+        val profile = c.profile() ?: return
+        if (client !== c) return
+        val changed = role != null && role != profile.role
+        role = profile.role
+        allowedCameras = profile.allowedCameras
+        if (!isAdmin) {
+            notices = null
+            describesReviewsOnRequest = false
+        }
+        // The feed was opened with the old session.
+        if (changed) stopActivityFeed()
+    }
+
+    /**
+     * Logs in again once per launch and address, and every 12 hours in an app that stays open: until then
+     * Frigate 0.18 and older go by the role the user had at the last login ([FrigateLogin]).
+     * In the background: connecting does not wait for it, and a failure changes nothing.
+     */
+    private suspend fun renewLogin() {
+        val c = client ?: return
+        val password = server.password
+        if (c.serves019 || !server.signsInAtFrigate || server.username.isNullOrEmpty() || password.isNullOrEmpty()) return
+        if (System.currentTimeMillis() - (loggedIn[loginKey(server.id, c.baseUrl)] ?: 0L) < 12 * 3_600_000L) return
+        noteLogin(server.id, c.baseUrl)
+        val login = NewLogin()
+        try {
+            authenticate(FrigateClient(c.baseUrl, Http.client.newBuilder().cookieJar(login).build()), server, password)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return
+        }
+        if (client !== c) return
+        login.adopt(c.baseUrl)
+        loadProfile()
+        startActivityFeed()
     }
 
     /**
@@ -429,6 +475,8 @@ class ServerConnection(server: ServerConfig, private val scope: CoroutineScope) 
         val c = client ?: return
         runCatching { c.config() }.getOrNull()?.let { applyConfig(it); configLoaded = System.currentTimeMillis() }
         runCatching { c.go2rtcStreams() }.getOrNull()?.let { go2rtcStreams = it }
+        // Newer Frigate versions apply a changed role at once.
+        loadProfile()
         checkReviewDescriptions(c)
     }
 
@@ -464,6 +512,8 @@ class ServerConnection(server: ServerConfig, private val scope: CoroutineScope) 
         status = ConnectionStatus.Online
         lastSeen = Date()
         startActivityFeed()
+        // On its own: the refresh is cancelled when its screen goes away.
+        scope.launch { renewLogin() }
         (s as? FrigateStats)?.let { statsAt = System.currentTimeMillis() / 1000; stats = it }
         (sum as? DayCounts)?.let { summary = it }
         @Suppress("UNCHECKED_CAST")
@@ -600,6 +650,11 @@ class ServerConnection(server: ServerConfig, private val scope: CoroutineScope) 
     }
 
     companion object {
+        /** When the app last logged in to Frigate, per server and address: each address has its own session. */
+        private val loggedIn = java.util.concurrent.ConcurrentHashMap<String, Long>()
+        private fun loginKey(id: String, url: okhttp3.HttpUrl) = "$id|${url.host}:${url.port}"
+        fun noteLogin(id: String, at: okhttp3.HttpUrl) { loggedIn[loginKey(id, at)] = System.currentTimeMillis() }
+
         /** Checks the server responds, logging in first when credentials are set. Returns the version. */
         suspend fun authenticate(client: FrigateClient, server: ServerConfig, password: String?): String {
             val user = server.username

@@ -300,7 +300,7 @@ struct MotionReviewView: View {
         let moved = shown.filter { hasMotion($0.id, from: s, to: e) }.map(\.camera.name)
         let first = only?.camera ?? shown.first { moved.contains($0.camera.name) }?.camera ?? shown.first?.camera
         guard let first else { return }
-        var all = conn.config?.orderedCameras ?? []
+        var all = conn.cameras
         for cam in shown where !all.contains(where: { $0.name == cam.camera.name }) { all.append(cam.camera) }
         saveRequest = SaveToFrigateRequest(client: client, camera: first.name, start: s, end: e,
                                            name: ClipExporter.exportName(camera: first.name, displayName: first.displayName, start: s),

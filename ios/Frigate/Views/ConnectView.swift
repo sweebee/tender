@@ -650,8 +650,10 @@ struct ConnectView: View {
         // Each address that answered logs in on its own, so a remote address that does not work is
         // found now and not when away from home.
         let tested = server
-        async let localLogin = login(at: found, server: tested, choice: choice)
-        async let remoteLogin = login(at: remoteFound, server: tested, choice: choice)
+        // A new login, not the session the app may still have there: that one can be another user's.
+        let localStore = FrigateLogin.newStore(), remoteStore = FrigateLogin.newStore()
+        async let localLogin = login(at: found, server: tested, choice: choice, cookies: localStore)
+        async let remoteLogin = login(at: remoteFound, server: tested, choice: choice, cookies: remoteStore)
         let localFailure = await localLogin, remoteFailure = await remoteLogin
         // How to sign in follows from the answer: a proxy's login page opens here, and a proxy's
         // Basic sign-in or Frigate's own takes the username and password. Test again with that.
@@ -704,6 +706,14 @@ struct ConnectView: View {
         }
         certificate = .keep
         ProxyHeaders.save(headers, for: server.id)
+        // Also at an address that did not answer now: a session left there can be another user's.
+        let others = model.servers.filter { $0.id != server.id }
+        for old in [existing, server].compactMap({ $0 }) { FrigateLogin.forget(old, others: others) }
+        for (works, address, store) in [(localWorks, found, localStore), (remoteWorks, remoteFound, remoteStore)] {
+            guard works, let address else { continue }
+            FrigateLogin.adopt(store, for: address)
+            ServerConnection.noteLogin(server.id, at: address)
+        }
         if signIn == .page { ProxyLogin.save(server) }
         else if existing?.webLogin == true, let existing { Task { await ProxyLogin.signOut(existing) } }
         model.save(server, password: password.isEmpty ? nil : password)
@@ -713,9 +723,9 @@ struct ConnectView: View {
     }
 
     /// Logs in at one address; nil when that worked, else what went wrong.
-    private func login(at address: URL?, server: ServerConfig, choice: ClientCertificate.Choice) async -> Error? {
+    private func login(at address: URL?, server: ServerConfig, choice: ClientCertificate.Choice, cookies: HTTPCookieStorage) async -> Error? {
         guard let address else { return nil }
-        let client = FrigateClient(baseURL: address, certificate: choice)
+        let client = FrigateClient(baseURL: address, certificate: choice, cookies: cookies)
         defer { client.session.finishTasksAndInvalidate() }
         do {
             _ = try await ServerConnection.authenticate(client: client, server: server, password: password)

@@ -8,9 +8,6 @@ import WebKit
 /// video and web view of the app picks them up. Kept in the Keychain too, so a restart does not
 /// sign out (the system drops cookies without an expiry date when the app quits).
 enum ProxyLogin {
-    /// Frigate's own sign-in cookie, which is not the proxy's.
-    private static let frigateCookie = "frigate_token"
-
     private static func account(_ id: UUID) -> String { id.uuidString + ".proxyCookies" }
 
     /// The hosts (lowercased) of the server's addresses.
@@ -25,7 +22,7 @@ enum ProxyLogin {
     }
 
     private static func isLive(_ cookie: HTTPCookie) -> Bool {
-        cookie.name != frigateCookie && (cookie.expiresDate.map { $0 > Date() } ?? true)
+        cookie.name != FrigateLogin.cookieName && (cookie.expiresDate.map { $0 > Date() } ?? true)
     }
 
     /// The proxy's cookies for `hosts` in the app's cookie store.

@@ -21,9 +21,6 @@ import okhttp3.Request
  * back after the app was closed.
  */
 object ProxyLogin {
-    /** Frigate's own sign-in cookie, which is not the proxy's. */
-    private const val FRIGATE_COOKIE = "frigate_token"
-
     private val manager: CookieManager get() = CookieManager.getInstance()
 
     @Serializable
@@ -38,7 +35,7 @@ object ProxyLogin {
     /** The proxy's cookies for `url` as a Cookie header, Frigate's own left out; null without any. */
     fun cookies(url: String): String? = runCatching { manager.getCookie(url) }.getOrNull()
         ?.split(";")?.map { it.trim() }
-        ?.filter { it.isNotEmpty() && !it.startsWith("$FRIGATE_COOKIE=") }
+        ?.filter { it.isNotEmpty() && !it.startsWith("${FrigateLogin.COOKIE}=") }
         ?.takeIf { it.isNotEmpty() }?.joinToString("; ")
 
     fun isSignedIn(urls: List<String>): Boolean = urls.any { cookies(it) != null }
@@ -90,7 +87,7 @@ object ProxyLogin {
     private fun expire(url: String) {
         val host = url.toHttpUrlOrNull()?.host ?: return
         val names = runCatching { manager.getCookie(url) }.getOrNull()?.split(";")
-            ?.map { it.trim().substringBefore('=') }?.filter { it.isNotEmpty() && it != FRIGATE_COOKIE } ?: return
+            ?.map { it.trim().substringBefore('=') }?.filter { it.isNotEmpty() && it != FrigateLogin.COOKIE } ?: return
         val labels = host.split('.')
         val domains = listOf<String?>(null) + (0 until (labels.size - 1).coerceAtLeast(0)).map { "." + labels.drop(it).joinToString(".") }
         for (name in names) for (domain in domains) {

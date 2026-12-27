@@ -311,7 +311,7 @@ struct ProfileEditView: View {
         }
         overrides = o
         cameras = (conn?.config?.cameras.values.map { $0 } ?? [])
-            .filter { $0.enabledInConfig != false }
+            .filter { $0.enabledInConfig != false && conn?.maySee($0.name) != false }
             .sorted { ($0.ui?.order ?? 0, $0.name) < ($1.ui?.order ?? 0, $1.name) }
         loaded = true
     }
