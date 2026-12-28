@@ -18,9 +18,11 @@ enum WidgetSync {
             if cameras.isEmpty { cameras = saved[server.id]?.cameras ?? [] }
             let certificate = ClientCertificate.p12(for: server.id)
             let trusted = server.trustedCertificates ?? []
+            let (username, password) = PushManager.credentials(server)
             return WidgetShared.Server(
                 id: server.id, name: server.name, urls: PushManager.urls(server), cameras: cameras,
                 authToken: PushManager.authToken(server) ?? saved[server.id]?.authToken,
+                username: username, password: password,
                 headers: PushManager.headers(server),
                 clientCertificate: certificate?.data, clientCertificatePassword: certificate?.password,
                 trustedCertificates: trusted.isEmpty ? nil : trusted)

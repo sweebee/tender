@@ -84,16 +84,14 @@ enum NotificationActions {
         case .reviewed:
             guard let reviewID = target.reviewID else { return }
             do {
-                try await withServer(target.serverID) { client, _ in try await client.markViewed([reviewID]) }
+                try await client(target.serverID).markViewed([reviewID])
             } catch {
                 await notice(target, L("Could not mark as reviewed: \(error.localizedDescription)"))
             }
         case .pause(let minutes):
             guard let camera = target.camera else { return }
             do {
-                let until = try await withServer(target.serverID) { client, _ in
-                    try await pause(camera, minutes: minutes, client: client)
-                }
+                let until = try await pause(camera, minutes: minutes, client: client(target.serverID))
                 await notice(target, L("Notifications paused until \(FrigateFormat.time(until))"))
             } catch {
                 await notice(target, L("Notifications could not be paused: \(error.localizedDescription)"))
@@ -119,25 +117,14 @@ enum NotificationActions {
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
     }
 
-    /// Signed in through the first of the server's addresses where `body` works.
-    private static func withServer<T>(_ serverID: UUID, _ body: (FrigateClient, ServerConfig) async throws -> T) async throws -> T {
+    /// Signed in, through the home address or the remote one.
+    private static func client(_ serverID: UUID) async throws -> FrigateClient {
         guard let data = UserDefaults.standard.data(forKey: "servers"),
               let servers = try? JSONDecoder().decode([ServerConfig].self, from: data),
               let server = servers.first(where: { $0.id == serverID }) else { throw Failure.noServer }
         // The client certificates and proxy headers, also when the app was only started for this.
         ClientCertificate.update(servers: servers)
-        let urls = ([server.url] + [server.remoteURL].compactMap { $0 }).compactMap(ServerConfig.normalizedURL)
-        var lastError: Error = FrigateError.invalidURL
-        for url in urls {
-            do {
-                let client = FrigateClient(baseURL: url)
-                _ = try await ServerConnection.authenticate(client: client, server: server, password: server.password)
-                return try await body(client, server)
-            } catch {
-                lastError = error
-            }
-        }
-        throw lastError
+        return try await ServerConnection.reach(server)
     }
 
     /// Sends the pause and returns until when Frigate pauses.

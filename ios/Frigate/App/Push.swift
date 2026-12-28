@@ -157,6 +157,7 @@ final class PushManager {
                 headers: Self.headers(conn.server),
                 canPause: conn.isAdmin)
             Self.applyTLS(conn.server, to: &sub)
+            (sub.username, sub.password) = Self.credentials(conn.server)
             do {
                 try await client.post("api/notifications/register", json: ["sub": [
                     "endpoint": created.endpoint,
@@ -254,8 +255,8 @@ final class PushManager {
         let _: Empty? = try? await relayRequest(url, "v1/subscriptions/\(sub.id)", method: "DELETE", secret: sub.secret)
     }
 
-    /// Keeps what the extension needs current (names, addresses, camera names, the sign-in
-    /// cookie, the certificates), and drops servers that were removed.
+    /// Keeps what the extension needs current (names, addresses, camera names, the
+    /// sign-in, the certificates), and drops servers that were removed.
     func sync(_ model: AppModel) async {
         let servers = model.servers
         var changed = false
@@ -276,6 +277,7 @@ final class PushManager {
             }
             updated.headers = Self.headers(server)
             Self.applyTLS(server, to: &updated)
+            (updated.username, updated.password) = Self.credentials(server)
             if updated != sub {
                 subscriptions[i] = updated
                 changed = true
@@ -314,6 +316,12 @@ final class PushManager {
         urls(server).compactMap(URL.init(string:))
             .flatMap { HTTPCookieStorage.shared.cookies(for: $0) ?? [] }
             .first { $0.name == FrigateLogin.cookieName }?.value
+    }
+
+    /// What the extensions sign in at Frigate with once that cookie has run out.
+    static func credentials(_ server: ServerConfig) -> (String?, String?) {
+        guard server.signsInAtFrigate, let user = server.username, !user.isEmpty else { return (nil, nil) }
+        return (user, server.password)
     }
 
     private func updateTokens() async {

@@ -382,41 +382,41 @@ final class ServerConnection: Identifiable {
         let config: FrigateConfig
     }
 
-    private enum Outcome {
-        case answered(Attempt)
+    private enum Outcome<T: Sendable>: Sendable {
+        case answered(T, remote: Bool)
         case failed(Bool, Error)
         case graceOver
     }
 
-    /// Connects through the home address or the remote one. Both are tried at once: the home
-    /// address wins when it answers, and the remote one is taken as soon as the home address
-    /// fails, or has not answered within a moment after the remote one did. Away from home a
+    /// `attempt` through the home address or the remote one, with why each failed. Both are tried at
+    /// once: the home address wins when it answers, and the remote one is taken as soon as the home
+    /// address fails, or has not answered within a moment after the remote one did. Away from home a
     /// LAN address often just times out, which used to delay the switch by 20 seconds or more.
-    func connect() async {
-        if client == nil { status = .connecting }
+    private nonisolated static func firstAnswer<T: Sendable>(
+        _ server: ServerConfig, _ attempt: @escaping @Sendable (URL, Bool) async throws -> T
+    ) async -> (picked: T?, home: Error?, remote: Error?) {
         var candidates: [(URL, Bool)] = []
         if let u = ServerConfig.normalizedURL(server.url) { candidates.append((u, false)) }
         if let r = server.remoteURL, let u = ServerConfig.normalizedURL(r) { candidates.append((u, true)) }
-        guard !candidates.isEmpty else { status = .offline(FrigateError.invalidURL.localizedDescription); return }
+        guard !candidates.isEmpty else { return (nil, FrigateError.invalidURL, nil) }
 
-        let server = self.server
         var homeError: Error?, remoteError: Error?
-        let picked: Attempt? = await withTaskGroup(of: Outcome.self) { group in
+        let picked: T? = await withTaskGroup(of: Outcome<T>.self) { group in
             for (url, remote) in candidates {
                 group.addTask {
-                    do { return .answered(try await Self.attempt(url, remote: remote, server: server)) }
+                    do { return .answered(try await attempt(url, remote), remote: remote) }
                     catch { return .failed(remote, error) }
                 }
             }
             var pending = candidates.count
-            var remoteHit: Attempt?
+            var remoteHit: T?
             var homeFailed = !candidates.contains { !$0.1 }
             while let outcome = await group.next() {
                 switch outcome {
-                case .answered(let a) where !a.remote:
+                case .answered(let a, remote: false):
                     group.cancelAll()
                     return a
-                case .answered(let a):
+                case .answered(let a, remote: true):
                     pending -= 1
                     if homeFailed { group.cancelAll(); return a }
                     remoteHit = a
@@ -437,6 +437,27 @@ final class ServerConnection: Identifiable {
                 }
             }
             return remoteHit
+        }
+        return (picked, homeError, remoteError)
+    }
+
+    /// A signed-in client for what runs without the app's screens: the buttons on a notification.
+    nonisolated static func reach(_ server: ServerConfig) async throws -> FrigateClient {
+        let (client, home, remote) = await firstAnswer(server) { url, _ in
+            let client = FrigateClient(baseURL: url)
+            _ = try await authenticate(client: client, server: server, password: server.password)
+            return client
+        }
+        guard let client else { throw shownError(home: home, remote: remote) }
+        return client
+    }
+
+    /// Connects through whichever of the two addresses `firstAnswer` picks.
+    func connect() async {
+        if client == nil { status = .connecting }
+        let server = self.server
+        let (picked, homeError, remoteError) = await Self.firstAnswer(server) { url, remote in
+            try await Self.attempt(url, remote: remote, server: server)
         }
         if Task.isCancelled { return }
         guard let a = picked else {

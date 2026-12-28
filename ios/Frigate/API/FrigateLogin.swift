@@ -23,6 +23,7 @@ enum FrigateLogin {
     /// Forgets the sessions at the addresses of a removed or changed server, unless another server is at the same host (cookies
     /// do not tell ports apart).
     static func forget(_ server: ServerConfig, others: [ServerConfig]) {
+        SharedSignIn.forget(server.id)
         let kept = Set(others.flatMap(ProxyLogin.hosts))
         let hosts = ProxyLogin.hosts(server).filter { !kept.contains($0) }
         for cookie in HTTPCookieStorage.shared.cookies ?? [] where cookie.name == cookieName {

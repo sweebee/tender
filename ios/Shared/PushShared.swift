@@ -38,6 +38,9 @@ enum PushShared {
         var zoneNames: [String: [String: String]]? = nil
         /// Frigate's sign-in cookie, for the review and thumbnail when the server has auth on.
         var authToken: String? = nil
+        /// The user the app signs in at Frigate as, for when that cookie has run out (`SharedSignIn`).
+        var username: String? = nil
+        var password: String? = nil
         /// Extra headers for a proxy in front of the server (the app's `ProxyHeaders`).
         var headers: [String: String]? = nil
         /// The server's client certificate (the .p12 and its password), for a proxy that asks for
@@ -68,7 +71,7 @@ enum PushShared {
         ]
     }
 
-    private static func read(_ account: String) -> Data? {
+    static func read(_ account: String) -> Data? {
         var q = query(account)
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -77,7 +80,9 @@ enum PushShared {
         return out as? Data
     }
 
-    private static func write(_ data: Data, _ account: String) {
+    static func delete(_ account: String) { SecItemDelete(query(account) as CFDictionary) }
+
+    static func write(_ data: Data, _ account: String) {
         // Readable by the extension after the first unlock, when pushes arrive on a locked phone.
         let update: [String: Any] = [kSecValueData as String: data,
                                      kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
