@@ -15,6 +15,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import nl.wiebenieuwenhuis.tender.R
@@ -357,7 +358,7 @@ class ServerConnection(server: ServerConfig, private val scope: CoroutineScope) 
                         homeJob.await().onSuccess { result = it }.onFailure { homeError = it }
                     } else {
                         // Give the home address a moment more; it wins when it answers.
-                        val home = kotlinx.coroutines.withTimeoutOrNull(1500) { homeJob.await() }
+                        val home = withTimeoutOrNull(1500) { homeJob.await() }
                         result = home?.getOrNull() ?: remote
                     }
                 }
@@ -427,18 +428,6 @@ class ServerConnection(server: ServerConfig, private val scope: CoroutineScope) 
         login.adopt(c.baseUrl)
         loadProfile()
         startActivityFeed()
-    }
-
-    /**
-     * Which error to show when neither address worked. An answer from a server (a refusal, a
-     * sign-in page, a wrong password) says more than one that never came; between two of the same
-     * kind the remote one, since away from home the home address only times out.
-     */
-    private fun shownError(home: Throwable?, remote: Throwable?): Throwable = when {
-        remote == null -> home ?: FrigateException.NotFrigate()
-        home == null -> remote
-        home is FrigateException && remote !is FrigateException -> home
-        else -> remote
     }
 
     /**
@@ -654,6 +643,43 @@ class ServerConnection(server: ServerConfig, private val scope: CoroutineScope) 
         private val loggedIn = java.util.concurrent.ConcurrentHashMap<String, Long>()
         private fun loginKey(id: String, url: okhttp3.HttpUrl) = "$id|${url.host}:${url.port}"
         fun noteLogin(id: String, at: okhttp3.HttpUrl) { loggedIn[loginKey(id, at)] = System.currentTimeMillis() }
+
+        /**
+         * A signed-in client for what runs without the app's screens: notifications and their buttons.
+         * As [connect], through the home address or the remote one, both tried at once: the address
+         * that worked last may be the home address, and each address has its own session, which may
+         * have run out since the app was last open.
+         */
+        suspend fun reach(server: ServerConfig): FrigateClient = coroutineScope {
+            val clients = listOfNotNull(server.url, server.remoteUrl).filter { it.isNotBlank() }
+                .mapNotNull { ServerConfig.normalizedUrl(it) }.mapNotNull { FrigateClient.of(it) }
+            if (clients.isEmpty()) throw FrigateException.InvalidUrl()
+            val password = server.password
+            val jobs = clients.map { c -> async(Dispatchers.IO) { runCatching { c.also { authenticate(it, server, password) } } } }
+            val home = jobs.first()
+            val remote = jobs.last()
+            val first = select<Result<FrigateClient>> { jobs.forEach { job -> job.onAwait { it } } }
+            val result = when {
+                home.isCompleted -> home.await().takeIf { it.isSuccess } ?: remote.await()
+                // Give the home address a moment more; it wins when it answers.
+                first.isSuccess -> withTimeoutOrNull(1000) { home.await() }?.takeIf { it.isSuccess } ?: first
+                else -> home.await()
+            }
+            jobs.forEach { it.cancel() }
+            result.getOrElse { throw shownError(home.await().exceptionOrNull(), remote.await().exceptionOrNull()) }
+        }
+
+        /**
+         * Which error to show when neither address worked. An answer from a server (a refusal, a
+         * sign-in page, a wrong password) says more than one that never came; between two of the same
+         * kind the remote one, since away from home the home address only times out.
+         */
+        private fun shownError(home: Throwable?, remote: Throwable?): Throwable = when {
+            remote == null -> home ?: FrigateException.NotFrigate()
+            home == null -> remote
+            home is FrigateException && remote !is FrigateException -> home
+            else -> remote
+        }
 
         /** Checks the server responds, logging in first when credentials are set. Returns the version. */
         suspend fun authenticate(client: FrigateClient, server: ServerConfig, password: String?): String {

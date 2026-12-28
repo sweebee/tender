@@ -15,7 +15,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import nl.wiebenieuwenhuis.tender.R
 import nl.wiebenieuwenhuis.tender.api.Format
 import nl.wiebenieuwenhuis.tender.api.FrigateClient
-import nl.wiebenieuwenhuis.tender.api.FrigateException
 import nl.wiebenieuwenhuis.tender.api.FrigateJson
 import nl.wiebenieuwenhuis.tender.api.Http
 import nl.wiebenieuwenhuis.tender.api.L
@@ -24,7 +23,6 @@ import nl.wiebenieuwenhuis.tender.api.get
 import nl.wiebenieuwenhuis.tender.api.jsonOf
 import nl.wiebenieuwenhuis.tender.api.str
 import nl.wiebenieuwenhuis.tender.app.AppModel
-import nl.wiebenieuwenhuis.tender.app.ServerConfig
 import nl.wiebenieuwenhuis.tender.app.ServerConnection
 import okhttp3.Request
 import okhttp3.Response
@@ -102,7 +100,7 @@ class NotificationActions : BroadcastReceiver() {
 
         private suspend fun markReviewed(context: Context, serverId: String, camera: String?, reviewId: String) {
             try {
-                withTimeout(9_000) { withServer(serverId) { client, _ -> client.markViewed(listOf(reviewId)) } }
+                withTimeout(9_000) { client(serverId).markViewed(listOf(reviewId)) }
                 NotificationManagerCompat.from(context).cancel(reviewTag(serverId, reviewId), 1)
             } catch (e: Exception) {
                 notice(context, serverId, camera, L(R.string.push_reviewed_failed, e.message ?: e.javaClass.simpleName))
@@ -112,7 +110,7 @@ class NotificationActions : BroadcastReceiver() {
         private suspend fun pause(context: Context, serverId: String, camera: String, minutes: Int) {
             val text = try {
                 // Within the ten seconds a receiver may take.
-                val until = withTimeout(9_000) { withServer(serverId) { client, _ -> pause(client, camera, minutes) } }
+                val until = withTimeout(9_000) { pause(client(serverId), camera, minutes) }
                 L(R.string.push_paused_until, Format.time(until))
             } catch (e: Exception) {
                 L(R.string.push_pause_failed, e.message ?: e.javaClass.simpleName)
@@ -143,25 +141,9 @@ class NotificationActions : BroadcastReceiver() {
             }
         }
 
-        /** Signed in through the first of the server's addresses where [body] works. */
-        private suspend fun <T> withServer(serverId: String, body: suspend (FrigateClient, ServerConfig) -> T): T {
-            val server = AppModel.servers.firstOrNull { it.id == serverId } ?: throw Failure(L(R.string.push_pause_no_server))
-            val urls = listOfNotNull(
-                ServerConfig.normalizedUrl(server.url),
-                server.remoteUrl?.takeIf { it.isNotBlank() }?.let { ServerConfig.normalizedUrl(it) },
-            )
-            var last: Exception = FrigateException.InvalidUrl()
-            for (url in urls) {
-                try {
-                    val client = FrigateClient.of(url) ?: throw FrigateException.InvalidUrl()
-                    ServerConnection.authenticate(client, server, server.password)
-                    return body(client, server)
-                } catch (e: Exception) {
-                    last = e
-                }
-            }
-            throw last
-        }
+        /** Signed in, through the home address or the remote one. */
+        private suspend fun client(serverId: String): FrigateClient =
+            ServerConnection.reach(AppModel.servers.firstOrNull { it.id == serverId } ?: throw Failure(L(R.string.push_pause_no_server)))
 
         /** Sends the pause and returns until when Frigate pauses (seconds since 1970). */
         private suspend fun pause(client: FrigateClient, camera: String, minutes: Int): Double {

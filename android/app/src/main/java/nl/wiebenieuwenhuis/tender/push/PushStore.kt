@@ -17,8 +17,6 @@ data class PushSubscription(
     val endpoint: String,
     val serverId: String,
     val serverName: String,
-    /** The server's addresses, local first, for the review and thumbnail. */
-    val urls: List<String>,
     /** The key pair and auth secret Frigate encrypts for (base64). */
     val privateKey: String,
     val publicKey: String,

@@ -28,7 +28,6 @@ import nl.wiebenieuwenhuis.tender.api.jsonOf
 import nl.wiebenieuwenhuis.tender.api.obj
 import nl.wiebenieuwenhuis.tender.api.str
 import nl.wiebenieuwenhuis.tender.app.AppModel
-import nl.wiebenieuwenhuis.tender.app.ServerConfig
 import nl.wiebenieuwenhuis.tender.app.ServerConnection
 import nl.wiebenieuwenhuis.tender.ui.settings.ConfigTopics
 import nl.wiebenieuwenhuis.tender.ui.settings.restartAndWait
@@ -179,7 +178,6 @@ object PushManager {
                 endpoint = created["endpoint"].str() ?: "",
                 serverId = serverId,
                 serverName = conn.server.name,
-                urls = urls(conn.server),
                 privateKey = PushSubscription.encode(keys.privateKey),
                 publicKey = PushSubscription.encode(keys.publicKey),
                 auth = PushSubscription.encode(keys.auth),
@@ -275,7 +273,7 @@ object PushManager {
         runCatching { relay("DELETE", "v1/subscriptions/${sub.id}", base = sub.relay, secret = sub.secret) }
     }
 
-    /** Keeps what the notifications need current (names, addresses, camera names), and drops removed servers. */
+    /** Keeps what the notifications need current (names, camera names), and drops removed servers. */
     fun sync() {
         val servers = AppModel.servers
         var changed = false
@@ -285,7 +283,6 @@ object PushManager {
             val cameras = conn?.cameras.orEmpty()
             val updated = sub.copy(
                 serverName = server.name,
-                urls = urls(server),
                 cameraNames = if (cameras.isEmpty()) sub.cameraNames else cameras.associate { it.name to it.displayName },
                 zoneNames = if (cameras.isEmpty()) sub.zoneNames else zoneNames(cameras),
                 // The role is known once connected.
@@ -325,8 +322,6 @@ object PushManager {
                 }
             }
         }
-
-    private fun urls(server: ServerConfig): List<String> = listOfNotNull(server.url, server.remoteUrl).filter { it.isNotEmpty() }
 
     private fun base64Url(bytes: ByteArray): String =
         android.util.Base64.encodeToString(bytes, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP)

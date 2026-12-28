@@ -18,13 +18,12 @@ import kotlinx.serialization.json.JsonElement
 import nl.wiebenieuwenhuis.tender.MainActivity
 import nl.wiebenieuwenhuis.tender.R
 import nl.wiebenieuwenhuis.tender.api.Format
-import nl.wiebenieuwenhuis.tender.api.FrigateClient
 import nl.wiebenieuwenhuis.tender.api.FrigateJson
 import nl.wiebenieuwenhuis.tender.api.get
 import nl.wiebenieuwenhuis.tender.api.str
 import nl.wiebenieuwenhuis.tender.api.strings
 import nl.wiebenieuwenhuis.tender.app.AppModel
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import nl.wiebenieuwenhuis.tender.app.ServerConnection
 import kotlin.random.Random
 
 /**
@@ -66,7 +65,8 @@ class PushService : FirebaseMessagingService() {
         val isReview = reviewId != null && message["type"].str() != "test"
         val image = message["image"].str()?.takeIf { it.isNotEmpty() }
         val camera = image?.let { camera(it, reviewId) }
-        val client = client(sub)
+        val client = AppModel.servers.firstOrNull { it.id == sub.serverId }
+            ?.let { server -> runCatching { ServerConnection.reach(server) }.getOrNull() }
 
         if (isReview && client != null) {
             val review = runCatching { client.json("api/review/$reviewId", timeoutSeconds = 5) }.getOrNull()
@@ -86,17 +86,6 @@ class PushService : FirebaseMessagingService() {
         if (isReview) nl.wiebenieuwenhuis.tender.widgets.WidgetData.reviewsChanged(this)
         show(this, title, text, sub.serverName.takeIf { manyServers }, picture, link, tag = tag,
             group = sub.serverId + (camera?.let { "/$it" } ?: ""), actions = actions)
-    }
-
-    /** The server's own client when the app is connected, else the first address that answers. */
-    private suspend fun client(sub: PushSubscription): FrigateClient? {
-        AppModel.connection(sub.serverId)?.client?.let { return it }
-        for (url in sub.urls) {
-            val base = url.toHttpUrlOrNull() ?: continue
-            val client = FrigateClient(base)
-            if (runCatching { client.version(3) }.isSuccess) return client
-        }
-        return null
     }
 
     /** Camera and what it saw, like Review: "Voordeur" / "Persoon (Alice) · Oprit". A GenAI title keeps Frigate's own text. */
