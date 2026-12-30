@@ -9,8 +9,8 @@ import UIKit
 // - On a camera's live view the left and right arrows open the previous and next camera.
 // - In playback, as in Frigate: left and right go back and forward 10 seconds, down and up
 //   1 second, Space plays and pauses, and M turns the sound off and on.
-// - On a PTZ camera the arrows, + and - and the digits steer the camera (`PTZKeys`); ⌘ with the
-//   left or right arrow then goes to the previous or next camera (it does so on every camera).
+// - On a PTZ camera ⌘ with the arrows, + and - and the digits steer the camera (`PTZKeys`). While
+//   PTZ is open, or with switching cameras turned off in Settings, the arrows steer on their own.
 //
 // None of them act while text is being typed (Esc only while a word is being composed).
 

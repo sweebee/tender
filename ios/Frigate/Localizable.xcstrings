@@ -40310,6 +40310,90 @@
           }
         }
       }
+    },
+    "Switch cameras with the arrow keys": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Van camera wisselen met de pijltjes"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera mit den Pfeiltasten wechseln"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kameraváltás a nyílbillentyűkkel"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переключать камеры стрелками"
+          }
+        }
+      }
+    },
+    "In a camera's live view the left and right arrow keys open the previous and next camera, and ⌘ with the arrow keys steers a PTZ camera. When off, the arrow keys steer a PTZ camera on their own.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In de live weergave van een camera openen de pijltjes links en rechts de vorige en volgende camera, en stuurt ⌘ met de pijltjes een PTZ-camera. Uit: de pijltjes sturen een PTZ-camera direct."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Liveansicht einer Kamera öffnen die Pfeiltasten links und rechts die vorige und nächste Kamera, und ⌘ mit den Pfeiltasten steuert eine PTZ-Kamera. Aus: Die Pfeiltasten steuern eine PTZ-Kamera direkt."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Egy kamera élő nézetében a bal és a jobb nyíl az előző és a következő kamerát nyitja meg, a ⌘ a nyilakkal pedig a PTZ-kamerát irányítja. Kikapcsolva a nyilak közvetlenül irányítják a PTZ-kamerát."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В эфире камеры стрелки влево и вправо открывают предыдущую и следующую камеру, а ⌘ со стрелками управляет PTZ-камерой. Если выключено, стрелки управляют PTZ-камерой напрямую."
+          }
+        }
+      }
+    },
+    "Keyboard": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toetsenbord"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tastatur"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Billentyűzet"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Клавиатура"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -69,6 +69,9 @@
     <string name="live_labels_info">Objecticonen, de bewegingsstip en uit-chips over de tegels. In de live weergave van een camera komen en gaan ze met de knoppen.</string>
     <string name="auto_pip">Beeld-in-beeld bij verlaten van de app</string>
     <string name="auto_pip_info">De live weergave van een camera loopt door in een klein venster als je de app verlaat terwijl hij speelt. Anders opent het alleen als je erom vraagt.</string>
+    <string name="keyboard">Toetsenbord</string>
+    <string name="arrows_switch_cameras">Van camera wisselen met de pijltjes</string>
+    <string name="arrows_switch_cameras_info">In de live weergave van een camera openen de pijltjes links en rechts de vorige en volgende camera, en stuurt Ctrl met de pijltjes een PTZ-camera. Uit: de pijltjes sturen een PTZ-camera direct.</string>
     <string name="alerts">Meldingen</string>
     <string name="show_recent_alerts">Recente meldingen tonen</string>
     <string name="show_recent_alerts_info">Toont onbeoordeelde meldingen van het afgelopen etmaal bovenaan Live.</string>

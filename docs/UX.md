@@ -109,8 +109,12 @@ screen breaks one, it is a bug.
   off and on. There the arrows
   never switch cameras. On the live view of a camera that pans and tilts the keys follow Frigate's
   web view, whether PTZ is open or not: the arrows pan and tilt, + and - zoom (with Shift they
-  focus) and 1 to 9 go to the presets; Esc closes PTZ. ⌘ (Android: Ctrl) with the left or right
-  arrow opens the previous or next camera there, and on every other camera too. On iOS these keys are listed in the View menu (Mac menu bar, the iPad's
+  focus) and 1 to 9 go to the presets; Esc closes PTZ. While PTZ is closed the arrows need ⌘
+  (Android: Ctrl) to steer: on their own they open the previous and next camera, on every camera,
+  so that going through the cameras never turns one. While PTZ is open they steer on their own,
+  and always when "Switch cameras with the arrow keys" is off (Settings, Live view; on by default,
+  shown only where there can be a keyboard).
+  On iOS these keys are listed in the View menu (Mac menu bar, the iPad's
   Command-hold list). Keys only act on the screen in front, not on one under a pushed screen or
   a sheet, and never while text is being typed in a field.
 - What should stay put stays put: when a list under a video scrolls, the video does not move.

@@ -136,7 +136,8 @@ import SwiftUI
 
 /// The keyboard on the live view of a camera that pans and tilts, as in Frigate's web view, whether
 /// PTZ is open or not: the arrows pan and tilt, + and - zoom (with Shift they focus, on a camera
-/// that can) and 1 to 9 go to the presets.
+/// that can) and 1 to 9 go to the presets. While PTZ is closed the arrows need ⌘: on their own they
+/// go to the other cameras, on every camera, and must not turn one that happens to be next.
 ///
 /// The keys go down as menu commands (`AppDelegate.buildMenu`), as all keys of the app do: those
 /// follow the keyboard's layout and keep the system from taking the arrows. A menu command does not
@@ -145,13 +146,23 @@ import SwiftUI
     private(set) static weak var steering: PTZSteering?
     /// The controls are not in a sheet of their own: any sheet then takes the keys away.
     private static var onPicture = false
+    /// The controls are open (or the arrows do not switch cameras, `AppModel.arrowsSwitchCameras`):
+    /// the arrows steer on their own.
+    private(set) static var isOpen = false
+    /// ⌘ was let go before the arrow, which then repeats on its own: when it last did.
+    private static var leftOver: Date?
     private static var held: Set<GCKeyCode> = []
     private static var lastDown: GCKeyCode?
     private static var observers: [NSObjectProtocol] = []
 
-    static func attach(_ steering: PTZSteering, onPicture: Bool) {
+    static func attach(_ steering: PTZSteering, onPicture: Bool, open: Bool) {
         self.onPicture = onPicture
-        guard self.steering !== steering else { return }
+        let changed = isOpen != open
+        isOpen = open
+        guard self.steering !== steering else {
+            if changed { UIMenuSystem.main.setNeedsRebuild() }
+            return
+        }
         self.steering = steering
         held = []
         lastDown = nil
@@ -184,6 +195,14 @@ import SwiftUI
     /// The keys steer now: nothing but PTZ's own sheet lies over the picture.
     static var active: PTZSteering? { onPicture && ScreenKeys.isCovered ? nil : steering }
 
+    /// This arrow is one that steered with ⌘ and is still down: no wish for another camera. Judged by
+    /// its repeats, as the Mac may not say that a key is let go while ⌘ is down.
+    static func isArrowLeftOver() -> Bool {
+        guard let last = leftOver, Date().timeIntervalSince(last) < 0.6 else { leftOver = nil; return false }
+        leftOver = Date()
+        return true
+    }
+
     /// The key of a command went down, or repeats.
     static func press(_ command: PTZSteering.Command) {
         active?.step(command, unless: { isHeld })
@@ -206,12 +225,18 @@ import SwiftUI
     private static func listen() {
         GCKeyboard.coalesced?.keyboardInput?.keyChangedHandler = { _, _, key, pressed in
             MainActor.assumeIsolated {
+                // ⌘ let go stops the camera too: it is what made the arrow steer.
+                if !pressed, !isOpen, key == .leftGUI || key == .rightGUI, steering?.running != nil {
+                    leftOver = Date()
+                    steering?.stop()
+                }
                 guard !modifiers.contains(key) else { return }
                 if pressed {
                     held.insert(key)
                     lastDown = key
                 } else {
                     held.remove(key)
+                    leftOver = nil
                     if key == lastDown || held.isEmpty { steering?.stop() }
                 }
             }

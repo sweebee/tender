@@ -81,6 +81,9 @@ object AppModel {
     /** Object icons, the motion dot and switched-off icons on the tiles' picture. */
     var liveLabels by mutableStateOf(Prefs.bool("liveLabels", true)); private set
     /** Leaving the app while a camera's live view plays takes it along in picture in picture. Off by default: only the menu item opens it then. */
+    /** On a camera's live view the left and right arrow keys go to the other cameras, and steering a PTZ
+     *  camera takes Ctrl. Off: the arrow keys only steer, as in Frigate's web view. */
+    var arrowsSwitchCameras by mutableStateOf(Prefs.bool("arrowsSwitchCameras", true)); private set
     var autoPip by mutableStateOf(Prefs.bool("autoPip", false)); private set
     /** The camera group Live shows (a name, or the "Now active" chip); null for all cameras. Kept across launches. */
     var liveGroup by mutableStateOf(Prefs.string("liveGroup")); private set
@@ -163,6 +166,7 @@ object AppModel {
     }
     private val tileSoundSerializer get() = SetSerializer(String.serializer())
     fun updateLiveLabels(v: Boolean) { liveLabels = v; Prefs.setBool("liveLabels", v) }
+    fun updateArrowsSwitchCameras(v: Boolean) { arrowsSwitchCameras = v; Prefs.setBool("arrowsSwitchCameras", v) }
     fun updateAutoPip(v: Boolean) { autoPip = v; Prefs.setBool("autoPip", v) }
     fun updateLiveGroup(v: String?) { liveGroup = v; Prefs.setString("liveGroup", v) }
     fun updateTileStream(v: TileStream) { tileStream = v; Prefs.setString("tileStream", v.raw) }

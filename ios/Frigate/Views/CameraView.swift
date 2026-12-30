@@ -157,7 +157,7 @@ struct CameraView: View {
         .onChange(of: model.immersive) { _, on in if !on && filling { setFilling(false) } }
         // The other layout has its PTZ controls elsewhere.
         .onChange(of: ptzFitsPicture) { _, fits in if fits { showPTZ = false } else { ptzOnPicture = false } }
-        // A PTZ camera's keys steer it at once, as in Frigate, so ask what it can do. After today's
+        // A PTZ camera's keys steer it without opening PTZ, so ask what it can do. After today's
         // events, as with the speaker below: Frigate may have to reach the camera to answer.
         .task(id: conn?.client != nil && camera?.hasOnvif == true) {
             guard let conn, conn.client != nil, camera?.hasOnvif == true else { return }
@@ -172,7 +172,7 @@ struct CameraView: View {
         .onChange(of: showPTZ || ptzOnPicture) { _, open in if !open { ptz?.pointing = false } }
         .onChange(of: ptzKeys, initial: true) { _, keys in
             guard let ptz else { return }
-            if keys == .off { PTZKeys.detach(ptz) } else { PTZKeys.attach(ptz, onPicture: keys == .picture) }
+            if keys == .off { PTZKeys.detach(ptz) } else { PTZKeys.attach(ptz, onPicture: keys != .sheet, open: keys != .closed) }
         }
         .onAppear { shown = true }
         // Closed (iPhone Duo) while the video filled the window: the phone's layout has no such state.
@@ -986,12 +986,15 @@ struct CameraView: View {
     /// Taps and drags on the picture steer the camera.
     private var pointing: Bool { ptz?.pointing == true && cameraOn }
 
-    private enum PTZKeysMode { case off, picture, sheet }
+    private enum PTZKeysMode { case off, closed, picture, sheet }
     /// The keys steer a camera that pans and tilts, and any PTZ camera while its controls are open.
     private var ptzKeys: PTZKeysMode {
         guard let ptz, shown, cameraOn else { return .off }
         if showPTZ { return .sheet }
-        return ptzOnPicture || (ptz.isKnownToMove && inFront) ? .picture : .off
+        if ptzOnPicture { return .picture }
+        guard ptz.isKnownToMove, inFront else { return .off }
+        // The arrows have nothing else to do then: they steer on their own, as while PTZ is open.
+        return model.arrowsSwitchCameras ? .closed : .picture
     }
 
     /// Today's events first, at most 2 s, before asking what makes Frigate reach the camera.
@@ -1001,14 +1004,14 @@ struct CameraView: View {
     }
 
     /// Keyboard (Mac, iPad): Esc closes PTZ, leaves full screen, or else goes back to where the camera was
-    /// opened from; the left and right arrows open the previous and next camera (`ScreenKeys`), or
-    /// steer a PTZ camera (`PTZKeys`), where ⌘ with an arrow goes to the other cameras.
+    /// opened from; the left and right arrows open the previous and next camera (`ScreenKeys`), and
+    /// with ⌘, or while PTZ is open, they steer a PTZ camera (`PTZKeys`).
     private var keyCommands: some View {
         Color.clear
             .accessibilityHidden(true)
             .screenKeys(active: inFront) {
                 ScreenKeys.Actions(back: { if ptzOnPicture { togglePTZ() } else if filling { setFilling(false) } else { dismiss() } },
-                                   stepCamera: { switchCamera(by: $0) })
+                                   stepCamera: model.arrowsSwitchCameras ? { switchCamera(by: $0) } : nil)
             }
     }
 

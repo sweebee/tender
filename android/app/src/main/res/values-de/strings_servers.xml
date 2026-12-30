@@ -69,6 +69,9 @@
     <string name="live_labels_info">Objektsymbole, Bewegungspunkt und Hinweise auf ausgeschaltete Funktionen über den Kacheln. In der Liveansicht einer Kamera erscheinen und verschwinden sie mit den Bedienelementen.</string>
     <string name="auto_pip">Bild-in-Bild beim Verlassen der App</string>
     <string name="auto_pip_info">Die Liveansicht einer Kamera läuft in einem kleinen Fenster weiter, wenn du die App verlässt, während sie spielt. Sonst öffnet es sich nur, wenn du es willst.</string>
+    <string name="keyboard">Tastatur</string>
+    <string name="arrows_switch_cameras">Kamera mit den Pfeiltasten wechseln</string>
+    <string name="arrows_switch_cameras_info">In der Liveansicht einer Kamera öffnen die Pfeiltasten links und rechts die vorige und nächste Kamera, und Strg mit den Pfeiltasten steuert eine PTZ-Kamera. Aus: Die Pfeiltasten steuern eine PTZ-Kamera direkt.</string>
     <string name="alerts">Alarme</string>
     <string name="show_recent_alerts">Neueste Alarme zeigen</string>
     <string name="show_recent_alerts_info">Zeigt ungeprüfte Alarme des letzten Tages oben in Live.</string>

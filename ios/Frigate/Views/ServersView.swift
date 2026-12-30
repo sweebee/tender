@@ -1,5 +1,6 @@
 import SwiftUI
 import AVKit
+import GameController
 
 struct ServersView: View {
     @Environment(AppModel.self) private var model
@@ -283,6 +284,11 @@ struct LiveSettingsView: View {
         }
     }
 
+    /// A Mac, an iPad (its keyboard may be off just now), or an iPhone with one connected.
+    private static var hasKeyboard: Bool {
+        ProcessInfo.processInfo.isMacCatalystApp || UIDevice.current.userInterfaceIdiom == .pad || GCKeyboard.coalesced != nil
+    }
+
     private var tileLiveExplanation: String {
         switch model.tileLive {
         case .always: return L("Every tile plays live video. Uses more data and battery.")
@@ -334,6 +340,16 @@ struct LiveSettingsView: View {
                         row(ToggleRow(title: L("Picture in picture on leaving the app"),
                                       subtitle: L("A camera's live view goes on in a small window when you leave the app while it plays. Otherwise it opens only when you ask for it."),
                                       isOn: model.autoPiP) { model.autoPiP = $0 })
+                    }
+                    .card()
+                }
+
+                if Self.hasKeyboard {
+                    SectionLabel(text: L("Keyboard")).padding(.top, 14)
+                    VStack(spacing: 0) {
+                        row(ToggleRow(title: L("Switch cameras with the arrow keys"),
+                                      subtitle: L("In a camera's live view the left and right arrow keys open the previous and next camera, and ⌘ with the arrow keys steers a PTZ camera. When off, the arrow keys steer a PTZ camera on their own."),
+                                      isOn: model.arrowsSwitchCameras) { model.arrowsSwitchCameras = $0 })
                     }
                     .card()
                 }

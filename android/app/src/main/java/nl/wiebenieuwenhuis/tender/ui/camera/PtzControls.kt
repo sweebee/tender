@@ -140,7 +140,7 @@ class PtzSteering(private val dragZooms: Boolean = true, private val send: (Stri
     val canMove get() = features?.contains("pt") ?: true
     val canZoom get() = features?.contains("zoom") ?: true
     val canFocus get() = features?.contains("focus") ?: false
-    /** Frigate has said that the camera pans and tilts: its arrow keys steer without opening PTZ. */
+    /** Frigate has said that the camera pans and tilts: its keys steer without opening PTZ. */
     val isKnownToMove get() = features?.contains("pt") ?: false
     /** The camera can turn to a point in its picture. */
     val canPoint get() = features?.contains("pt-r-fov") ?: false
@@ -205,12 +205,19 @@ class PtzSteering(private val dragZooms: Boolean = true, private val send: (Stri
 
     /**
      * The keys of Frigate's web view: the arrows pan and tilt, + and - zoom (with Shift they focus,
-     * on a camera that can) and 1 to 9 go to the presets. True when the key was one of these.
+     * on a camera that can) and 1 to 9 go to the presets. While PTZ is not [open] (nor
+     * switching cameras turned off) the arrows need
+     * Ctrl: on their own they go to the other cameras, on every camera, and must not turn one that
+     * happens to be next. True when the key was one of these.
      */
-    fun onKey(event: KeyEvent): Boolean {
+    fun onKey(event: KeyEvent, open: Boolean): Boolean {
         // Let go: also when Ctrl went down in the meantime, or the camera would go on moving.
         if (event.type == KeyEventType.KeyUp && heldKey != null && event.key == heldKey) { stop(); return true }
-        if (event.isCtrlPressed || event.isAltPressed || event.isMetaPressed) return false
+        // Still held, repeating: Ctrl let go first must not turn it into a key for the next camera.
+        if (event.type == KeyEventType.KeyDown && event.key == heldKey && event.nativeKeyEvent.repeatCount > 0) return true
+        if (event.isAltPressed || event.isMetaPressed) return false
+        val arrow = event.key in arrows
+        if (if (arrow) !open && !event.isCtrlPressed else event.isCtrlPressed) return false
         val command = command(event)
         val digit = event.utf16CodePoint - '0'.code
         if (event.type == KeyEventType.KeyUp) return command != null || digit in 1..9
@@ -242,6 +249,8 @@ class PtzSteering(private val dragZooms: Boolean = true, private val send: (Stri
     }
 
     companion object {
+        private val arrows = setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight)
+
         fun zoomsIn(start: Offset, end: Offset) = end.x > start.x && end.y > start.y
     }
 }

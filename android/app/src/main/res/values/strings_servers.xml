@@ -69,6 +69,9 @@
     <string name="live_labels_info">Object icons, the motion dot and switched-off chips over the tiles. In a camera\'s live view they come and go with the controls.</string>
     <string name="auto_pip">Picture in picture on leaving the app</string>
     <string name="auto_pip_info">A camera\'s live view goes on in a small window when you leave the app while it plays. Otherwise it opens only when you ask for it.</string>
+    <string name="keyboard">Keyboard</string>
+    <string name="arrows_switch_cameras">Switch cameras with the arrow keys</string>
+    <string name="arrows_switch_cameras_info">In a camera\'s live view the left and right arrow keys open the previous and next camera, and Ctrl with the arrow keys steers a PTZ camera. When off, the arrow keys steer a PTZ camera on their own.</string>
     <string name="alerts">Alerts</string>
     <string name="show_recent_alerts">Show recent alerts</string>
     <string name="show_recent_alerts_info">Shows unreviewed alerts of the last day at the top of Live.</string>

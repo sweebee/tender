@@ -124,6 +124,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -339,7 +342,7 @@ fun CameraScreen(route: CameraRoute) {
         canTalk = (!tv || Tv.hasMicrophone) && client.supportsTwoWayAudio(player.stream.ifEmpty { camera.name })
         if (!canTalk) player.talking = false
     }
-    // A PTZ camera's keys steer it at once, as in Frigate, so ask what it can do; again on opening
+    // A PTZ camera's keys steer it without opening PTZ, so ask what it can do; again on opening
     // PTZ when that failed. After today's events too: Frigate may have to reach the camera.
     LaunchedEffect(ptz, camera.hasOnvif, showPtz) {
         if (!camera.hasOnvif || ptz.features != null) return@LaunchedEffect
@@ -686,10 +689,9 @@ fun CameraScreen(route: CameraRoute) {
 
     nl.wiebenieuwenhuis.tender.ui.review.ReviewActionsHost(reviewActions, Modifier.fillMaxSize()
         .onPreviewKeyEvent { e ->
-            // The arrows, + and - and the digits steer a camera that pans and tilts (and any PTZ
-            // camera while its controls are open); Ctrl with an arrow goes to the other cameras. On
-            // a TV the arrows move between its buttons.
-            if ((showPtz || ptz.isKnownToMove) && cameraOn && !tv && ptz.onKey(e)) return@onPreviewKeyEvent true
+            // Ctrl with the arrows, + and - and the digits steer a camera that pans and tilts; while
+            // PTZ is open, or switching cameras is off in Settings, the arrows do so on their own. On a TV they move between its buttons.
+            if ((showPtz || ptz.isKnownToMove) && cameraOn && !tv && ptz.onKey(e, open = showPtz || !AppModel.arrowsSwitchCameras)) return@onPreviewKeyEvent true
             if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             if (tv) {
                 when (e.key) {
@@ -702,7 +704,7 @@ fun CameraScreen(route: CameraRoute) {
                         if (rootFocused) { keepOverlay(); focusControls++; true } else { keepOverlay(); false }
                     else -> false
                 }
-            } else when (e.key) {
+            } else if (!AppModel.arrowsSwitchCameras || e.isCtrlPressed || e.isAltPressed || e.isMetaPressed) false else when (e.key) {
                 Key.DirectionRight -> { switchCamera(1); true }
                 Key.DirectionLeft -> { switchCamera(-1); true }
                 else -> false

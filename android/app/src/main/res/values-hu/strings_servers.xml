@@ -69,6 +69,9 @@
     <string name="live_labels_info">Az objektumikonok, a mozgásjelző pont és a kikapcsolt-jelzések a csempéken. A kamera élő nézetében a vezérlőkkel együtt jelennek meg és tűnnek el.</string>
     <string name="auto_pip">Kép a képben az alkalmazás elhagyásakor</string>
     <string name="auto_pip_info">Egy kamera élő nézete egy kis ablakban fut tovább, ha lejátszás közben elhagyod az alkalmazást. Különben csak akkor nyílik meg, ha te kéred.</string>
+    <string name="keyboard">Billentyűzet</string>
+    <string name="arrows_switch_cameras">Kameraváltás a nyílbillentyűkkel</string>
+    <string name="arrows_switch_cameras_info">Egy kamera élő nézetében a bal és a jobb nyíl az előző és a következő kamerát nyitja meg, a Ctrl a nyilakkal pedig a PTZ-kamerát irányítja. Kikapcsolva a nyilak közvetlenül irányítják a PTZ-kamerát.</string>
     <string name="alerts">Riasztások</string>
     <string name="show_recent_alerts">Legutóbbi riasztások megjelenítése</string>
     <string name="show_recent_alerts_info">Az elmúlt nap nem áttekintett riasztásait mutatja az Élő nézet tetején.</string>

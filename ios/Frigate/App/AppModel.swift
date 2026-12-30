@@ -839,6 +839,11 @@ final class AppModel {
     var showRecentAlerts: Bool = UserDefaults.standard.object(forKey: "showRecentAlerts") as? Bool ?? true {
         didSet { UserDefaults.standard.set(showRecentAlerts, forKey: "showRecentAlerts") }
     }
+    /// On a camera's live view the left and right arrow keys go to the other cameras, and steering a
+    /// PTZ camera takes ⌘. Off: the arrow keys only steer, as in Frigate's web view.
+    var arrowsSwitchCameras: Bool = UserDefaults.standard.object(forKey: "arrowsSwitchCameras") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(arrowsSwitchCameras, forKey: "arrowsSwitchCameras") }
+    }
     /// Leaving the app while a camera's live view plays takes the video along in picture in
     /// picture (`LivePiP`). Off by default: someone who looked at a camera and goes on to
     /// something else does not get a window they did not ask for.

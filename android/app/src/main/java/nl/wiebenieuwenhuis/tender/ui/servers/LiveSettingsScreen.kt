@@ -1,5 +1,6 @@
 package nl.wiebenieuwenhuis.tender.ui.servers
 
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,6 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import nl.wiebenieuwenhuis.tender.R
@@ -21,6 +23,7 @@ import nl.wiebenieuwenhuis.tender.ui.components.ScreenScaffold
 import nl.wiebenieuwenhuis.tender.ui.components.SectionCard
 import nl.wiebenieuwenhuis.tender.ui.components.SectionLabel
 import nl.wiebenieuwenhuis.tender.ui.components.SwitchRow
+import nl.wiebenieuwenhuis.tender.ui.components.Tv
 import nl.wiebenieuwenhuis.tender.ui.components.readableWidth
 
 /** Settings for the Live tab: live video in tiles, which stream, recent alerts. */
@@ -72,6 +75,13 @@ fun LiveSettingsScreen() {
                 SectionCard {
                     SwitchRow(stringResource(R.string.auto_pip), AppModel.autoPip, { AppModel.updateAutoPip(it) },
                         subtitle = stringResource(R.string.auto_pip_info))
+                }
+                if (!Tv.isTv && LocalConfiguration.current.keyboard == Configuration.KEYBOARD_QWERTY) {
+                    SectionLabel(stringResource(R.string.keyboard), Modifier.padding(top = 14.dp))
+                    SectionCard {
+                        SwitchRow(stringResource(R.string.arrows_switch_cameras), AppModel.arrowsSwitchCameras, { AppModel.updateArrowsSwitchCameras(it) },
+                            subtitle = stringResource(R.string.arrows_switch_cameras_info))
+                    }
                 }
                 SectionLabel(stringResource(R.string.alerts), Modifier.padding(top = 14.dp))
                 SectionCard {
