@@ -88,6 +88,8 @@
     <string name="ptz_zoom_out">Uitzoomen</string>
     <string name="ptz_focus_in">Dichterbij scherpstellen</string>
     <string name="ptz_focus_out">Verder weg scherpstellen</string>
+    <string name="ptz_tap_to_move">Tik om te richten</string>
+    <string name="ptz_tap_to_move_drag_to_zoom">Tik om te richten, sleep om te zoomen</string>
     <string name="debug_bbox">Objectkaders</string>
     <string name="debug_bbox_info">Toon kaders rond gevolgde objecten</string>
     <string name="debug_timestamp">Tijdstempel</string>

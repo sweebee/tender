@@ -107,9 +107,10 @@ screen breaks one, it is a bug.
   In playback (recordings, an event, an export) the keys follow Frigate's player: left and right
   go back and forward 10 seconds, down and up 1 second, Space plays and pauses, M turns the sound
   off and on. There the arrows
-  never switch cameras. While PTZ is open on a camera's live view the keys follow Frigate's web
-  view: the arrows pan and tilt, + and - zoom (with Shift they focus), 1 to 9 go to the presets,
-  and Esc closes PTZ. On iOS these keys are listed in the View menu (Mac menu bar, the iPad's
+  never switch cameras. On the live view of a camera that pans and tilts the keys follow Frigate's
+  web view, whether PTZ is open or not: the arrows pan and tilt, + and - zoom (with Shift they
+  focus) and 1 to 9 go to the presets; Esc closes PTZ. ⌘ (Android: Ctrl) with the left or right
+  arrow opens the previous or next camera there, and on every other camera too. On iOS these keys are listed in the View menu (Mac menu bar, the iPad's
   Command-hold list). Keys only act on the screen in front, not on one under a pushed screen or
   a sheet, and never while text is being typed in a field.
 - What should stay put stays put: when a list under a video scrolls, the video does not move.
@@ -179,6 +180,12 @@ so a change to one is checked on all of them.
   everywhere else (landscape, full screen, tablets, the Mac) in the picture's bottom left corner.
   Pan and tilt is one round pad: hold it, and slide around it to change direction. Letting go,
   closing PTZ or leaving the app always stops the camera.
+- "Tap to move" in the PTZ controls (Mac: "Click to move") steers on the picture, as in Frigate: a
+  tap brings that spot to the middle, and a box drawn from top left to bottom right zooms in on it,
+  drawn any other way it zooms out. It shows only when the camera can do it, and names the zoom only
+  when that works too (Frigate 0.18). While it is on the picture is not zoomed or panned, and
+  controls on the picture that a tap or drag replaces make room. It stays on in full screen and goes
+  off when PTZ closes.
 - A seek line that is always there (an event, an export) is a row in the controls card, above the
   buttons: the bar across the full width, and under it the position and the length at the right
   ("0:05 / 0:20") and, for an event, the time of day at the left. In Playback the event's seek line comes and goes with

@@ -88,6 +88,8 @@
     <string name="ptz_zoom_out">Kicsinyítés</string>
     <string name="ptz_focus_in">Fókusz közelebb</string>
     <string name="ptz_focus_out">Fókusz távolabb</string>
+    <string name="ptz_tap_to_move">Koppints az irányításhoz</string>
+    <string name="ptz_tap_to_move_drag_to_zoom">Koppints az irányításhoz, húzz a nagyításhoz</string>
     <string name="debug_bbox">Befoglaló keretek</string>
     <string name="debug_bbox_info">Befoglaló keretek megjelenítése a követett objektumok körül</string>
     <string name="debug_timestamp">Időbélyeg</string>

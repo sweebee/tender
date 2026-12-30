@@ -88,6 +88,8 @@
     <string name="ptz_zoom_out">Отдалить</string>
     <string name="ptz_focus_in">Фокус ближе</string>
     <string name="ptz_focus_out">Фокус дальше</string>
+    <string name="ptz_tap_to_move">Нажмите, чтобы навести</string>
+    <string name="ptz_tap_to_move_drag_to_zoom">Нажмите, чтобы навести, проведите для масштаба</string>
     <string name="debug_bbox">Ограничивающие рамки</string>
     <string name="debug_bbox_info">Показывать рамки вокруг отслеживаемых объектов</string>
     <string name="debug_timestamp">Метка времени</string>

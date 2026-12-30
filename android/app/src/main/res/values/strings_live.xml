@@ -88,6 +88,8 @@
     <string name="ptz_zoom_out">Zoom out</string>
     <string name="ptz_focus_in">Focus in</string>
     <string name="ptz_focus_out">Focus out</string>
+    <string name="ptz_tap_to_move">Tap to move</string>
+    <string name="ptz_tap_to_move_drag_to_zoom">Tap to move, drag to zoom</string>
     <string name="debug_bbox">Bounding boxes</string>
     <string name="debug_bbox_info">Show bounding boxes around tracked objects</string>
     <string name="debug_timestamp">Timestamp</string>

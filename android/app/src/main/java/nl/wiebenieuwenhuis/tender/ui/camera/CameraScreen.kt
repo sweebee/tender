@@ -1,6 +1,10 @@
 package nl.wiebenieuwenhuis.tender.ui.camera
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.unit.max
 import nl.wiebenieuwenhuis.tender.ui.explore.detectPinch
 import nl.wiebenieuwenhuis.tender.ui.explore.pinchStep
 import nl.wiebenieuwenhuis.tender.ui.explore.Panorama
@@ -168,7 +172,9 @@ import nl.wiebenieuwenhuis.tender.api.Format
 import nl.wiebenieuwenhuis.tender.api.FrigateClient
 import nl.wiebenieuwenhuis.tender.api.FrigateException
 import nl.wiebenieuwenhuis.tender.api.ReviewItem
+import nl.wiebenieuwenhuis.tender.api.get
 import nl.wiebenieuwenhuis.tender.api.nowSeconds
+import nl.wiebenieuwenhuis.tender.api.strings
 import nl.wiebenieuwenhuis.tender.app.AppModel
 import nl.wiebenieuwenhuis.tender.app.Prefs
 import nl.wiebenieuwenhuis.tender.app.ServerConnection
@@ -289,9 +295,11 @@ fun CameraScreen(route: CameraRoute) {
 
     var canTalk by remember { mutableStateOf(false) }
     var showPtz by remember { mutableStateOf(false) }
-    val ptz = remember(conn, camera.name) { PtzSteering { conn.command("${camera.name}/ptz", it) } }
+    val ptz = remember(conn, camera.name) {
+        PtzSteering(dragZooms = Format.versionAtLeast(conn.version, 0, 18)) { conn.command("${camera.name}/ptz", it) }
+    }
     // Closed, the camera switched off or the app left while it moved: it stops.
-    LaunchedEffect(showPtz, cameraOn) { if (!showPtz || !cameraOn) ptz.stop() }
+    LaunchedEffect(showPtz, cameraOn) { if (!showPtz || !cameraOn) { ptz.stop(); ptz.pointing = false } }
     androidx.lifecycle.compose.LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { ptz.stop() }
     DisposableEffect(ptz) { onDispose { ptz.stop() } }
     var error by remember { mutableStateOf<String?>(null) }
@@ -330,6 +338,15 @@ fun CameraScreen(route: CameraRoute) {
         withTimeoutOrNull(2000) { snapshotFlow { loadingReviews }.first { !it } }
         canTalk = (!tv || Tv.hasMicrophone) && client.supportsTwoWayAudio(player.stream.ifEmpty { camera.name })
         if (!canTalk) player.talking = false
+    }
+    // A PTZ camera's keys steer it at once, as in Frigate, so ask what it can do; again on opening
+    // PTZ when that failed. After today's events too: Frigate may have to reach the camera.
+    LaunchedEffect(ptz, camera.hasOnvif, showPtz) {
+        if (!camera.hasOnvif || ptz.features != null) return@LaunchedEffect
+        withTimeoutOrNull(2000) { snapshotFlow { loadingReviews }.first { !it } }
+        val info = runCatching { client.json("api/${camera.name}/ptz/info") }
+        ensureActive()
+        info.getOrNull()?.let { ptz.presets = it["presets"].strings() ?: emptyList(); ptz.features = it["features"].strings() }
     }
     LaunchedEffect(client, reviewsToken) {
         loadingReviews = true
@@ -546,10 +563,10 @@ fun CameraScreen(route: CameraRoute) {
     }
 
     // The player keeps its connection when the layout changes (turning the phone, full screen).
-    val playerContent = remember(client, camera.name) {
+    val playerContent = remember(client, camera.name, ptz) {
         movableContentOf { modifier: Modifier, chrome: Boolean, panorama: Boolean, onTap: () -> Unit ->
             VideoBox(client, camera, player, conn, modifier, chrome, panorama, onTap, switchingOn, recordingNow, manualEventId != null, manualStarted,
-                swipeTargets.value, overlayVisible, streams.map { it.title to it.name },
+                swipeTargets.value, ptz, overlayVisible, streams.map { it.title to it.name },
                 onStreamMenu = { open -> streamMenuOpen = open; keepOverlay() }) { s -> pickStream(s) }
         }
     }
@@ -669,9 +686,10 @@ fun CameraScreen(route: CameraRoute) {
 
     nl.wiebenieuwenhuis.tender.ui.review.ReviewActionsHost(reviewActions, Modifier.fillMaxSize()
         .onPreviewKeyEvent { e ->
-            // While PTZ is open the arrows, + and - and the digits steer the camera. On a TV the
-            // arrows move between its buttons.
-            if (showPtz && cameraOn && !tv && ptz.onKey(e)) return@onPreviewKeyEvent true
+            // The arrows, + and - and the digits steer a camera that pans and tilts (and any PTZ
+            // camera while its controls are open); Ctrl with an arrow goes to the other cameras. On
+            // a TV the arrows move between its buttons.
+            if ((showPtz || ptz.isKnownToMove) && cameraOn && !tv && ptz.onKey(e)) return@onPreviewKeyEvent true
             if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             if (tv) {
                 when (e.key) {
@@ -699,7 +717,7 @@ fun CameraScreen(route: CameraRoute) {
             // Fades in and out as the controls do, instead of popping up; above the row of buttons at the bottom.
             androidx.compose.animation.AnimatedVisibility(showPtz, Modifier.align(Alignment.BottomStart).padding(start = 24.dp, bottom = 96.dp),
                 enter = fadeIn(), exit = fadeOut()) {
-                PtzControls(ptz, client, camera.name, overlay = true)
+                PtzControls(ptz, overlay = true)
             }
             if (tv) androidx.compose.animation.AnimatedVisibility(overlayVisible, enter = fadeIn(), exit = fadeOut()) {
                 // Moving between the controls with the remote keeps them up.
@@ -807,7 +825,7 @@ fun CameraScreen(route: CameraRoute) {
                         playerContent(Modifier.fillMaxSize(), true, false) { overlayVisible = !overlayVisible; if (overlayVisible) keepOverlay() }
                         androidx.compose.animation.AnimatedVisibility(showPtz, Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 16.dp),
                             enter = fadeIn(), exit = fadeOut()) {
-                            PtzControls(ptz, client, camera.name, overlay = true)
+                            PtzControls(ptz, overlay = true)
                         }
                     }
                     // Under the video, as wide as the picture, as in playback: the picture stays clear.
@@ -832,7 +850,10 @@ fun CameraScreen(route: CameraRoute) {
                 // An upright camera (a hallway view, a doorbell) on a short screen, such as a
                 // foldable's cover screen: never so tall that the controls and the Today header
                 // drop off the screen. The picture is then whole, with black bars beside it.
-                val videoHeight = min(screenWidth / boxAspect, screenHeight - phoneControlsHeight).coerceAtLeast(160.dp)
+                // PTZ opens under it: the picture makes room, so its controls keep their own size.
+                var ptzHeight by remember { mutableStateOf(0.dp) }
+                val forPtz by animateDpAsState(if (showPtz) ptzHeight + 82.dp else 0.dp, label = "ptz")
+                val videoHeight = min(screenWidth / boxAspect, screenHeight - max(phoneControlsHeight, forPtz)).coerceAtLeast(160.dp)
                 playerContent(Modifier.height(videoHeight).fillMaxWidth(), true, panorama) { overlayVisible = !overlayVisible; if (overlayVisible) keepOverlay() }
                 // Under the video, in the same card as playback's controls: icons only.
                 ControlCard(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp)) {
@@ -842,7 +863,13 @@ fun CameraScreen(route: CameraRoute) {
                 // Only its height animates: the default (expandIn) also grows the width, so it would
                 // slide in from the left.
                 androidx.compose.animation.AnimatedVisibility(showPtz, enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
-                    exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top)) { Box(Modifier.fillMaxWidth().padding(top = 8.dp)) { PtzControls(ptz, client, camera.name, overlay = false) } }
+                    exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top)) {
+                    val density = LocalDensity.current
+                    // Scrolls on a screen too short for all of it.
+                    Box(Modifier.fillMaxWidth().padding(top = 8.dp).verticalScroll(rememberScrollState())) {
+                        Box(Modifier.onSizeChanged { ptzHeight = with(density) { it.height.toDp() } }) { PtzControls(ptz, overlay = false) }
+                    }
+                }
                 TodayHeader(route, Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) { }
                 when {
                     loadingReviews && reviews.isEmpty() -> Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -904,7 +931,7 @@ private fun setSystemBars(hidden: Boolean) {
 private fun VideoBox(
     client: FrigateClient, camera: CameraConfig, player: LivePlayerState, conn: ServerConnection,
     modifier: Modifier, chrome: Boolean, panorama: Boolean, onTap: () -> Unit, switchingOn: Boolean, recordingNow: Boolean?,
-    manualRecording: Boolean, manualStarted: Double, swipe: CameraSwipe?,
+    manualRecording: Boolean, manualStarted: Double, swipe: CameraSwipe?, ptz: PtzSteering,
     chipsVisible: Boolean, streams: List<Pair<String, String>>, onStreamMenu: (Boolean) -> Unit, onPickStream: (String) -> Unit,
 ) {
     var scale by remember { mutableFloatStateOf(1f) }
@@ -918,8 +945,11 @@ private fun VideoBox(
     // No longer a panorama box (turned to landscape, which shows the whole picture as on iOS): back
     // to the whole picture.
     var wasPanorama by remember { mutableStateOf(false) }
-    LaunchedEffect(box, aspect, panorama) {
+    val pointing = ptz.pointing && cameraOn
+    LaunchedEffect(box, aspect, panorama, pointing) {
         if (box == IntSize.Zero) return@LaunchedEffect
+        // Pointing at a spot needs the whole picture.
+        if (pointing) { scale = 1f; offset = Offset.Zero; return@LaunchedEffect }
         val filled = fillScale(box, aspect)
         if (panorama && Panorama.fills(conn.id, camera.name) && scale < filled) { scale = filled; offset = Offset.Zero }
         else if (!panorama && wasPanorama) { scale = 1f; offset = Offset.Zero }
@@ -991,6 +1021,7 @@ private fun VideoBox(
                     }
                 }) else null, onTap = { onTap() })
             })
+        if (pointing) PtzPointer(ptz, aspect, Modifier.fillMaxSize())
         if (panorama) {
             val (left, span) = visibleSpan(scale, offset, box, aspect)
             if (span < 0.98f) PanoramaPosition(left, span, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))

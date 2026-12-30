@@ -54,14 +54,22 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // In the Mac window's full screen the system's own Esc leaves it; the app's Esc command
         // would take the key first and, once the video stopped filling the window, go back.
         let steering = PTZKeys.steering != nil
-        let keys = (editingText ? [] : steering ? [playPause, mute] + ptzCommands() : [playPause, left, right, down, up, mute])
+        // On a PTZ camera the arrows steer, so there ⌘ goes with them to get to the other cameras.
+        // It works on every camera, to go on from one to the next; listed where it is the only way.
+        let previousCamera = UIKeyCommand(title: L("Previous camera"), action: #selector(previousCameraKey(_:)),
+                                          input: UIKeyCommand.inputLeftArrow, modifierFlags: .command)
+        let nextCamera = UIKeyCommand(title: L("Next camera"), action: #selector(nextCameraKey(_:)),
+                                      input: UIKeyCommand.inputRightArrow, modifierFlags: .command)
+        if !steering { for command in [previousCamera, nextCamera] { command.attributes = .hidden } }
+        let keys = (editingText ? [] : (steering ? [playPause, mute] + ptzCommands() : [playPause, left, right, down, up, mute])
+                        + [previousCamera, nextCamera])
             + (MacWindow.isFullScreen ? [] : [back])
         guard !keys.isEmpty else { return }
         for command in keys { command.wantsPriorityOverSystemBehavior = true }
         builder.insertChild(UIMenu(options: .displayInline, children: keys), atEndOfMenu: .view)
     }
 
-    /// PTZ is open: the arrows, + and - and the digits steer the camera instead (`PTZKeys`).
+    /// On a PTZ camera the arrows, + and - and the digits steer the camera instead (`PTZKeys`).
     private func ptzCommands() -> [UIKeyCommand] {
         func command(_ command: PTZSteering.Command, _ input: String, _ flags: UIKeyModifierFlags = [], hidden: Bool = false) -> UIKeyCommand {
             // Commands with one action need a property list of their own each, or the menu throws.
@@ -108,6 +116,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         case #selector(leftKey(_:)), #selector(rightKey(_:)):
             let actions = ScreenKeys.screenActions
             return actions?.seek != nil || actions?.stepCamera != nil
+        case #selector(previousCameraKey(_:)), #selector(nextCameraKey(_:)):
+            return ScreenKeys.screenActions?.stepCamera != nil
         case #selector(muteKey(_:)):
             return ScreenKeys.screenActions?.toggleMute != nil
         case #selector(ptzKey(_:)), #selector(ptzPresetKey(_:)):
@@ -142,6 +152,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     @objc func spaceKey(_ sender: Any?) { ScreenKeys.screenActions?.togglePlay?() }
     @objc func leftKey(_ sender: Any?) { arrow(seconds: -10, camera: -1) }
     @objc func rightKey(_ sender: Any?) { arrow(seconds: 10, camera: 1) }
+    @objc func previousCameraKey(_ sender: Any?) { ScreenKeys.screenActions?.stepCamera?(-1) }
+    @objc func nextCameraKey(_ sender: Any?) { ScreenKeys.screenActions?.stepCamera?(1) }
     @objc func downKey(_ sender: Any?) { ScreenKeys.screenActions?.seek?(-1) }
     @objc func upKey(_ sender: Any?) { ScreenKeys.screenActions?.seek?(1) }
     @objc func muteKey(_ sender: Any?) { ScreenKeys.screenActions?.toggleMute?() }

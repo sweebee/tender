@@ -44,6 +44,9 @@ struct CameraView: View {
     /// PTZ controls in a corner of the video, wherever a sheet would cover the picture: in
     /// landscape, on wide screens and on the Mac.
     @State private var ptzOnPicture = false
+    /// Steers a PTZ camera, from the controls and from the keyboard; nil for other cameras.
+    @State private var ptz: PTZSteering?
+    @State private var shown = false
     /// The part of a panoramic picture on screen, for the position bar.
     @State private var panoramaViewport = CGRect(x: 0, y: 0, width: 1, height: 1)
     /// The picture is zoomed in or being pinched: a sideways drag pans it instead of swiping to
@@ -142,7 +145,7 @@ struct CameraView: View {
         .navigationDestination(isPresented: $showDebug) { CameraDebugView(serverID: route.serverID, camera: route.camera) }
         .overlay(alignment: .top) { ExportToast(state: toast) }
         .sheet(isPresented: $showPTZ) {
-            if let client = conn?.client { PTZSheet(client: client, camera: route.camera) }
+            if let ptz { PTZSheet(steering: ptz) }
         }
         .alert("Something went wrong", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
@@ -154,6 +157,24 @@ struct CameraView: View {
         .onChange(of: model.immersive) { _, on in if !on && filling { setFilling(false) } }
         // The other layout has its PTZ controls elsewhere.
         .onChange(of: ptzFitsPicture) { _, fits in if fits { showPTZ = false } else { ptzOnPicture = false } }
+        // A PTZ camera's keys steer it at once, as in Frigate, so ask what it can do. After today's
+        // events, as with the speaker below: Frigate may have to reach the camera to answer.
+        .task(id: conn?.client != nil && camera?.hasOnvif == true) {
+            guard let conn, conn.client != nil, camera?.hasOnvif == true else { return }
+            let steering = ptz ?? PTZSteering(conn: conn, camera: route.camera)
+            ptz = steering
+            // Open before the first key, which would otherwise wait for it.
+            conn.startActivityFeed()
+            await waitForReviews()
+            if !Task.isCancelled { await steering.loadInfo() }
+        }
+        // Not when the controls themselves go: they do so too on the way to full screen and back.
+        .onChange(of: showPTZ || ptzOnPicture) { _, open in if !open { ptz?.pointing = false } }
+        .onChange(of: ptzKeys, initial: true) { _, keys in
+            guard let ptz else { return }
+            if keys == .off { PTZKeys.detach(ptz) } else { PTZKeys.attach(ptz, onPicture: keys == .picture) }
+        }
+        .onAppear { shown = true }
         // Closed (iPhone Duo) while the video filled the window: the phone's layout has no such state.
         .onChange(of: isWide) { _, wide in if !wide && filling { setFilling(false) } }
         .onDisappear {
@@ -163,6 +184,8 @@ struct CameraView: View {
             // still in full screen.
             if turnedForFullscreen && !handingOverTurn && navigationDepth <= depthOnAppear { setPhoneFullscreen(false) }
             player.suspended = true; player.talking = false
+            shown = false
+            if let ptz { ptz.stop(); PTZKeys.detach(ptz) }
             // Like Frigate's web view: leaving the camera ends a manual recording.
             stopManualRecording()
             if filling {
@@ -177,8 +200,7 @@ struct CameraView: View {
             // go2rtc reaches the camera to answer this, and while a slow camera answers, Frigate
             // can hold every other request too. Today's events first, at most 2 s, like Frigate's
             // web view defers it.
-            let deadline = Date().addingTimeInterval(2)
-            while loadingReviews && Date() < deadline { try? await Task.sleep(for: .milliseconds(100)) }
+            await waitForReviews()
             if Task.isCancelled { return }
             canTalk = await client.supportsTwoWayAudio(stream: stream)
             if !canTalk { player.talking = false }
@@ -485,12 +507,15 @@ struct CameraView: View {
                 if !player.playing { LivePoster(client: client, camera: camera.name).allowsHitTesting(false) }
             }
             .zoomable(contentAspect: videoAspect(camera),
-                      fill: fillsPanorama(camera) ? Panorama.fill(server: route.serverID, camera: camera.name) : nil,
+                      fill: fillsPanorama(camera) && !pointing ? Panorama.fill(server: route.serverID, camera: camera.name) : nil,
                       // Only for a panorama: it redraws the screen on every pinch frame.
                       onViewport: fillsPanorama(camera) ? { panoramaViewport = $0 } : nil,
+                      // Pointing at a spot needs the whole picture.
+                      resetKey: pointing,
                       zoomedIn: $pictureZoomed)
             // A tap shows or hides what lies over the video, as in playback.
             .onTapGesture { toggleOverlay() }
+            if let ptz, pointing { PTZPointer(steering: ptz, aspect: videoAspect(camera)) }
             streamStatus
             offCover(camera: camera)
         }
@@ -536,8 +561,8 @@ struct CameraView: View {
             }
         }
         .overlay(alignment: .bottomLeading) {
-            if ptzOnPicture && cameraOn {
-                PTZControls(client: client, camera: camera.name, overlay: true)
+            if ptzOnPicture && cameraOn, let ptz {
+                PTZControls(steering: ptz, overlay: true)
                     .onPicture()
                     .padding(16)
                     // Full screen: above the row of controls.
@@ -708,16 +733,17 @@ struct CameraView: View {
             ZStack {
                 Color.black
                 LivePlayerView(client: client, camera: camera.name, state: player, pip: true)
-                    .zoomable(contentAspect: videoAspect(camera), zoomedIn: $pictureZoomed)
+                    .zoomable(contentAspect: videoAspect(camera), resetKey: pointing, zoomedIn: $pictureZoomed)
                     .onTapGesture { toggleOverlay() }
                 if !player.playing { LivePoster(client: client, camera: camera.name).allowsHitTesting(false) }
+                if let ptz, pointing { PTZPointer(steering: ptz, aspect: videoAspect(camera)) }
                 offCover(camera: camera)
             }
             .modifier(swipe(client: client))
             .ignoresSafeArea()
             streamStatus
-            if ptzOnPicture && cameraOn {
-                PTZControls(client: client, camera: camera.name, overlay: true)
+            if ptzOnPicture && cameraOn, let ptz {
+                PTZControls(steering: ptz, overlay: true)
                     .onPicture()
                     .padding(.leading, 24)
                     .padding(.bottom, 88)
@@ -957,9 +983,26 @@ struct CameraView: View {
         return max(160, min((size.width - 32) / videoAspect(camera), size.height - Self.wideStripHeight - Self.wideControlsHeight))
     }
 
+    /// Taps and drags on the picture steer the camera.
+    private var pointing: Bool { ptz?.pointing == true && cameraOn }
+
+    private enum PTZKeysMode { case off, picture, sheet }
+    /// The keys steer a camera that pans and tilts, and any PTZ camera while its controls are open.
+    private var ptzKeys: PTZKeysMode {
+        guard let ptz, shown, cameraOn else { return .off }
+        if showPTZ { return .sheet }
+        return ptzOnPicture || (ptz.isKnownToMove && inFront) ? .picture : .off
+    }
+
+    /// Today's events first, at most 2 s, before asking what makes Frigate reach the camera.
+    private func waitForReviews() async {
+        let deadline = Date().addingTimeInterval(2)
+        while loadingReviews && Date() < deadline && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+    }
+
     /// Keyboard (Mac, iPad): Esc closes PTZ, leaves full screen, or else goes back to where the camera was
-    /// opened from; the left and right arrows open the previous and next camera (`ScreenKeys`),
-    /// or steer the camera while PTZ is open (`PTZKeys`).
+    /// opened from; the left and right arrows open the previous and next camera (`ScreenKeys`), or
+    /// steer a PTZ camera (`PTZKeys`), where ⌘ with an arrow goes to the other cameras.
     private var keyCommands: some View {
         Color.clear
             .accessibilityHidden(true)
